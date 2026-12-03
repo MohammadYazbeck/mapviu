@@ -1,0 +1,11 @@
+.git
+.next
+node_modules
+data
+.env*
+TEST_ACCOUNTS.local.md
+.superdesign
+*.log
+verify*
+coverage
+out

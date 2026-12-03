@@ -1,0 +1,6 @@
+CREATE TABLE broker_profile_photos (
+  user_id TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
+  image_id TEXT NOT NULL UNIQUE,
+  storage_key TEXT NOT NULL UNIQUE,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

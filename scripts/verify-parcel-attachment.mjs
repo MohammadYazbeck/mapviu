@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright";
+
+const origin = "http://localhost:3000";
+const accounts = readFileSync("TEST_ACCOUNTS.local.md", "utf8");
+const row = accounts.split("\n").find((line) => line.includes("broker.alpha@mapviu.test"));
+if (!row) throw new Error("Seed local test accounts first.");
+const password = row.split("|")[3].trim().replaceAll("`", "");
+const parcel = JSON.parse(readFileSync("public/data/parcels_wgs84.geojson", "utf8")).features[0];
+const [west, south, east, north] = parcel.bbox;
+const latitude = (south + north) / 2;
+const longitude = (west + east) / 2;
+const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addCookies([{ name: "mapviu_locale", value: "en", url: origin }]);
+  const page = await context.newPage();
+  await page.goto(`${origin}/sign-in`);
+  await page.getByLabel("Email").fill("broker.alpha@mapviu.test");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).last().click();
+  await page.waitForURL("**/broker");
+
+  const response = await context.request.get(`${origin}/api/broker/parcels?lat=${latitude}&lng=${longitude}`);
+  assert.equal(response.status(), 200);
+  const realCandidates = (await response.json()).parcels;
+  assert.ok(realCandidates.length > 0);
+
+  await page.route("**/api/places", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === "autocomplete") await route.fulfill({ json: { suggestions: [{ id: "test-place", name: "Test place", address: "Syria" }] } });
+    else await route.fulfill({ json: { location: { latitude, longitude } } });
+  });
+  await page.goto(`${origin}/broker/listings/new`);
+  const map = page.locator(".leaflet-container");
+  await page.getByRole("searchbox", { name: "Search place" }).fill("Test place");
+  await page.getByRole("button", { name: /Test place.*Syria/ }).waitFor();
+  await page.getByRole("searchbox", { name: "Search place" }).press("Enter");
+  await page.waitForTimeout(700);
+  const tileZoom = async () => {
+    const source = await map.locator(".leaflet-tile").first().getAttribute("src");
+    const match = source?.match(/\/(?:tile|2dtiles)\/(\d+)\//);
+    assert.ok(match, `Could not read tile zoom from ${source}`);
+    return Number(match[1]);
+  };
+  const zoomBeforePin = await tileZoom();
+  assert.equal(await page.locator(".property-pin-dot").count(), 0);
+  await map.click({ position: { x: 160, y: 130 } });
+  assert.equal(await page.locator(".property-pin-dot").count(), 0);
+  await page.getByRole("button", { name: "Add pin" }).click();
+  await page.getByRole("button", { name: "Cancel placement", pressed: true }).waitFor();
+  assert.match(await map.evaluate((element) => getComputedStyle(element).cursor), /pin-cursor\.svg/);
+  assert.equal((await context.request.get(`${origin}/pin-cursor.svg`)).status(), 200);
+  await map.screenshot({ path: "data/pin-placement-map-mobile.png" });
+  await page.getByRole("button", { name: "Cancel placement" }).click();
+  assert.doesNotMatch(await map.evaluate((element) => getComputedStyle(element).cursor), /pin-cursor\.svg/);
+  await map.click({ position: { x: 160, y: 130 } });
+  assert.equal(await page.locator(".property-pin-dot").count(), 0);
+  await page.getByRole("button", { name: "Add pin" }).click();
+  await map.click({ position: { x: 160, y: 130 } });
+  await page.locator(".property-pin-dot").waitFor();
+  assert.equal(await tileZoom(), zoomBeforePin);
+  const markerStyle = await page.locator(".property-pin-marker").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { width: style.width, transform: style.transform };
+  });
+  assert.equal(markerStyle.width, "36px");
+  assert.notEqual(markerStyle.transform, "none");
+  await map.screenshot({ path: "data/pin-marker-map-mobile.png" });
+  const attach = page.getByRole("button", { name: "Attach this parcel" });
+  await attach.waitFor();
+  await page.waitForTimeout(5000);
+  const loadedTiles = await page.locator(".leaflet-tile").evaluateAll((tiles) => tiles.filter((tile) => tile.complete && tile.naturalWidth > 0).length);
+  console.log(`Map tiles loaded: ${loadedTiles}`);
+  assert.ok(loadedTiles > 0);
+  await map.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  const nav = await page.locator(".mobile-app-nav").boundingBox();
+  const mapBounds = await map.boundingBox();
+  assert.ok(nav && mapBounds && mapBounds.y + mapBounds.height > nav.y);
+  assert.equal(await page.evaluate(() => Boolean(document.elementFromPoint(innerWidth / 2, innerHeight - 20)?.closest(".mobile-app-nav"))), true);
+  await page.screenshot({ path: "data/parcel-attachment-mobile.png", fullPage: true });
+  await attach.click();
+  await page.getByRole("status").filter({ hasText: "Attached" }).waitFor();
+  await page.getByRole("button", { name: "Remove link" }).click();
+  await attach.click();
+  await map.click({ position: { x: 20, y: 150 } });
+  assert.equal(await page.getByRole("button", { name: "Remove link" }).count(), 1);
+  await page.getByRole("button", { name: "Move pin", exact: true }).click();
+  await map.click({ position: { x: 20, y: 150 } });
+  assert.equal(await page.getByRole("button", { name: "Remove link" }).count(), 0);
+  await page.getByRole("button", { name: "Remove pin" }).click();
+  assert.equal(await page.locator(".property-pin-dot").count(), 0);
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await map.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  assert.equal(await page.evaluate(() => Boolean(document.elementFromPoint(innerWidth / 2, 20)?.closest("header"))), true);
+  await context.close();
+  console.log("Parcel attachment picker passed on mobile; real candidate endpoint returned data.");
+} finally {
+  await browser.close();
+}

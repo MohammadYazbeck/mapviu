@@ -6,21 +6,37 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "setup:local": "node scripts/setup-local.mjs",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "seed:test-accounts": "tsx scripts/seed-test-accounts.mts",
+    "seed:admin": "tsx scripts/seed-admin.mts",
+    "reset:broker-password": "tsx scripts/reset-broker-password.mts",
+    "test": "node --import tsx --test tests/*.test.mts",
+    "test:a11y": "node scripts/audit-accessibility.mjs"
   },
   "dependencies": {
-    "next": "16.2.10",
+    "better-auth": "^1.7.19",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.73.0",
+    "next": "^16.4.6",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "react-leaflet": "^5.0.0",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/leaflet": "^1.9.21",
+    "@types/node": "^26.6.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "^4.14.0",
     "eslint": "^9",
-    "eslint-config-next": "16.2.10",
+    "eslint-config-next": "^16.4.6",
+    "playwright": "^1.61.1",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

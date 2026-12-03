@@ -1,0 +1,2 @@
+ALTER TABLE listings ADD COLUMN owner_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE listings ADD COLUMN owner_phone TEXT NOT NULL DEFAULT '';

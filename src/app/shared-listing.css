@@ -1,0 +1,33 @@
+.shared-page { background: var(--ui-surface); color: var(--ui-text); }
+.shared-article { max-width: 1184px; }
+.shared-meta { color: var(--ui-primary); font-weight: 600; }
+.shared-broker { border-bottom: 1px solid var(--ui-border); }
+.shared-broker-name { font-size: 28px; line-height: 1.15; }
+.shared-property-title { max-width: 900px; font-size: 28px; font-weight: 600; line-height: 1.3; }
+.shared-location { color: var(--ui-text-secondary); }
+.shared-section-label { color: var(--ui-primary); font-size: 12px; font-weight: 600; }
+.shared-highlights { border-block: 1px solid var(--ui-border); background: var(--ui-surface); }
+.shared-highlights > div { min-width: 0; padding: 16px; border-inline-end: 1px solid var(--ui-border); }
+.shared-highlights > div:last-child { border-inline-end: 0; }
+.shared-highlights > div:only-child { border-bottom: 0; }
+.shared-highlights dt { color: var(--ui-text-secondary); font-size: 12px; }
+.shared-highlights dd { margin-top: 7px; color: var(--ui-text); font-size: 19px; font-weight: 700; line-height: 1.2; }
+.shared-highlights > div:first-child dd { color: var(--ui-primary); }
+.shared-section-title { padding-bottom: 12px; border-bottom: 1px solid var(--ui-border); font-size: 20px; font-weight: 600; }
+.shared-description { max-width: 70ch; color: var(--ui-text-secondary); font-size: 15px; line-height: 1.9; }
+.shared-price-panel { background: var(--ui-page); border: 1px solid var(--ui-border); border-radius: 8px; }
+.shared-price-amount { color: var(--ui-text); font-size: 25px; font-weight: 700; line-height: 1.2; }
+.shared-gallery .gallery-photo { transition: transform 250ms ease; }
+.shared-gallery button:hover .gallery-photo { transform: scale(1.015); }
+
+@media (min-width: 640px) {
+  .shared-broker-name { font-size: 34px; }
+  .shared-property-title { font-size: 36px; }
+  .shared-highlights > div { padding: 20px 22px; }
+  .shared-highlights dd { font-size: 22px; }
+}
+
+@media (max-width: 639px) {
+  .shared-highlights > div:nth-child(2n) { border-inline-end: 0; }
+  .shared-highlights > div:nth-child(-n+2) { border-bottom: 1px solid var(--ui-border); }
+}

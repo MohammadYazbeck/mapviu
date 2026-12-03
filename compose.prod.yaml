@@ -1,0 +1,47 @@
+services:
+  mapivu:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:?Set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env.production}
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/mapviu.sqlite
+      UPLOADS_PATH: /data/uploads
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+    volumes:
+      - ./data:/data
+    networks:
+      - web
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: web
+      traefik.http.routers.mapivu.rule: "Host(`${MAPIVU_DOMAIN:?Set MAPIVU_DOMAIN in .env.production}`)"
+      traefik.http.routers.mapivu.entrypoints: websecure
+      traefik.http.routers.mapivu.tls: "true"
+      traefik.http.routers.mapivu.tls.certresolver: lets
+      traefik.http.routers.mapivu.service: mapivu
+      traefik.http.routers.mapivu-apex.rule: "Host(`${MAPIVU_APEX_DOMAIN:?Set MAPIVU_APEX_DOMAIN in .env.production}`)"
+      traefik.http.routers.mapivu-apex.entrypoints: websecure
+      traefik.http.routers.mapivu-apex.tls: "true"
+      traefik.http.routers.mapivu-apex.tls.certresolver: lets
+      traefik.http.routers.mapivu-apex.middlewares: mapivu-apex-redirect
+      traefik.http.routers.mapivu-apex.service: mapivu
+      traefik.http.middlewares.mapivu-apex-redirect.redirectregex.regex: "^https?://[^/]+/(.*)"
+      traefik.http.middlewares.mapivu-apex-redirect.redirectregex.replacement: "https://${MAPIVU_DOMAIN}/$${1}"
+      traefik.http.middlewares.mapivu-apex-redirect.redirectregex.permanent: "true"
+      traefik.http.services.mapivu.loadbalancer.server.port: "3000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/sign-in').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+networks:
+  web:
+    external: true

@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.superdesign/tmp/
 
 # next.js
 /.next/
@@ -19,6 +20,8 @@
 
 # production
 /build
+/data/
+/TEST_ACCOUNTS.local.md
 
 # misc
 .DS_Store

@@ -1,0 +1,210 @@
+[browser] Image with src "/api/broker/listings/b7c62627-e6ee-4538-82a2-8b2606d1d287/images/7ae2679c-3b2b-40c7-bd50-e6b42eec2e9e" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/api/broker/listings/b7c62627-e6ee-4538-82a2-8b2606d1d287/images/7ae2679c-3b2b-40c7-bd50-e6b42eec2e9e" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/api/broker/listings/b7c62627-e6ee-4538-82a2-8b2606d1d287/images/7ae2679c-3b2b-40c7-bd50-e6b42eec2e9e" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/api/broker/listings/b7c62627-e6ee-4538-82a2-8b2606d1d287/images/7ae2679c-3b2b-40c7-bd50-e6b42eec2e9e" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] Image with src "/api/broker/listings/b7c62627-e6ee-4538-82a2-8b2606d1d287/images/7ae2679c-3b2b-40c7-bd50-e6b42eec2e9e" was detected as the Largest Contentful Paint (LCP). Please add the `loading="eager"` property if this image is above the fold.
+Read more: https://nextjs.org/docs/app/api-reference/components/image#loading
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <ErrorBoundary errorComponent={undefined} errorStyles={undefined} errorScripts={undefined}>
+      <LoadingBoundary name="sign-in/" loading={null}>
+        <HTTPAccessFallbackBoundary notFound={undefined} forbidden={undefined} unauthorized={undefined}>
+          <RedirectBoundary>
+            <RedirectErrorBoundary router={{...}}>
+              <InnerLayoutRouter url="/sign-in" tree={[...]} params={{}} renderTree={{...}} segmentPath={[...]} ...>
+                <SegmentViewNode type="page" pagePath="sign-in/pa...">
+                  <SegmentTrieNode>
+                  <SignInPage>
+                    <main className="min-h-dvh ...">
+                      <header>
+                      <div className="mx-auto ma...">
+                        <div className="rounded-md...">
+                          <h1>
+                          <AuthForm>
+                            <div>
+                            <form onSubmit={function submit} className="workspace-...">
+                              <label className="block text...">
+                                <input
+                                  required={true}
+                                  name="email"
+                                  type="email"
+                                  autoComplete="email"
+                                  className="mt-2 w-full rounded-md border border-[var(--ui-border)] px-3 py-2.5 outli..."
+-                                 style={{caret-color:"transparent"}}
+                                >
+                              <label className="block text...">
+                                <input
+                                  required={true}
+                                  name="password"
+                                  type="password"
+                                  minLength={8}
+                                  autoComplete="current-password"
+                                  className="mt-2 w-full rounded-md border border-[var(--ui-border)] px-3 py-2.5 outli..."
+-                                 style={{caret-color:"transparent"}}
+                                >
+                              ...
+                        ...
+                ...
+              ...
+ 
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <SegmentViewNode type="page" pagePath="broker/pag...">
+      <SegmentTrieNode>
+      <BrokerPage>
+        <div className="workspace-...">
+          <header>
+          <MobileAppNav>
+          ...
+            <div className="workspace-...">
+              <section className="workspace-..." aria-labelledby="recent-lis...">
+                <div>
+                <ul className="border-y b...">
+                  <ListingSummaryRow>
+                    <li className="border-b b...">
+                      <LinkComponent>
+                      ...
+                        <dialog ref={{current:null}} aria-labelledby="_R_135d9bn..." onClick={function onClick} ...>
+                          <div>
+                          <div className="px-4 pb-[c...">
+                            <form onSubmit={function onSubmit}>
+                              <label>
+                              <div className="mt-4 divid...">
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showPrice"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showContact"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                              ...
+                            ...
+                  <ListingSummaryRow>
+                    <li className="border-b b...">
+                      <LinkComponent>
+                      ...
+                        <dialog ref={{current:null}} aria-labelledby="_R_155d9bn..." onClick={function onClick} ...>
+                          <div>
+                          <div className="px-4 pb-[c...">
+                            <form onSubmit={function onSubmit}>
+                              <label>
+                              <div className="mt-4 divid...">
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showPrice"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showContact"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                              ...
+                            ...
+                  <ListingSummaryRow>
+                    <li className="border-b b...">
+                      <LinkComponent>
+                      ...
+                        <dialog ref={{current:null}} aria-labelledby="_R_175d9bn..." onClick={function onClick} ...>
+                          <div>
+                          <div className="px-4 pb-[c...">
+                            <form onSubmit={function onSubmit}>
+                              <label>
+                              <div className="mt-4 divid...">
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showPrice"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showContact"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                              ...
+                            ...
+                  <ListingSummaryRow>
+                    <li className="border-b b...">
+                      <LinkComponent>
+                      ...
+                        <dialog ref={{current:null}} aria-labelledby="_R_195d9bn..." onClick={function onClick} ...>
+                          <div>
+                          <div className="px-4 pb-[c...">
+                            <form onSubmit={function onSubmit}>
+                              <label>
+                              <div className="mt-4 divid...">
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showPrice"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                                <label className="flex min-h...">
+                                  <span>
+                                  <input
+                                    name="showContact"
+                                    type="checkbox"
+                                    defaultChecked={true}
+                                    className="h-4 w-4 accent-[var(--ui-primary)]"
+-                                   style={{caret-color:"transparent"}}
+                                  >
+                              ...
+                            ...
+              ...
+ 

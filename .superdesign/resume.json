@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/broker": {
+      "targetKind": "existing-ui",
+      "projectId": "26e7eaf0-9a21-479e-805a-bcbb0f028a1e",
+      "baselineDraftId": "287ac183-0201-4fff-a3f7-85546e941190",
+      "activeDraftId": "287ac183-0201-4fff-a3f7-85546e941190",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "7e8095ec-80e5-446d-92cb-95dd6e20a6e1",
+        "c313a97f-c378-411f-9f33-72e483fc3226",
+        "public-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "public-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/26e7eaf0-9a21-479e-805a-bcbb0f028a1e/brand-assets/public-logo.png/logo.png",
+          "sourcePath": "public/logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "src/app/globals.css",
+        "src/app/broker/page.tsx",
+        "src/components/broker-header.tsx",
+        "src/app/broker/listings/page.tsx"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "32d39d85cfbffdd4d963eeb6a0defb7d83c9b80c11feca335545642169cc18ab",
+        "src/app/globals.css": "77786846d3a5a8541cf838676e5bc93b79b75fd1481c705e734e419ad2f5bdd7",
+        "src/app/broker/page.tsx": "11dfecdf6e705d424aac0aee0a3fdc38c731e669079c2f8f2e5579e3a2e85716",
+        "src/components/broker-header.tsx": "acb9d5cef4b4def79cdef820219df4ed15a49df50e92a2dcb20bb13e220d5d23",
+        "src/app/broker/listings/page.tsx": "3e6c8a68e741ff212bc8b851c403085596c9f69e846672b33149d2b511fee031"
+      },
+      "components": [
+        {
+          "name": "BrokerHeader",
+          "id": "2e08afba-3770-4d0e-8bcf-82594e85f32c",
+          "sourcePath": "src/components/broker-header.tsx",
+          "logoAssetKey": "public-logo.png"
+        }
+      ],
+      "drafts": {
+        "287ac183-0201-4fff-a3f7-85546e941190": {
+          "title": "Current Broker Workspace",
+          "visualDirection": "baseline reproduction",
+          "currentVersion": 1
+        },
+        "4cb9e0b5-98b6-4b22-8125-c04a856bd9a4": {
+          "title": "Visual Portfolio",
+          "visualDirection": "property imagery and compact portfolio rows",
+          "parentDraftId": "287ac183-0201-4fff-a3f7-85546e941190",
+          "currentVersion": 1
+        },
+        "5bd545ae-f1bd-4f39-8cb9-f88f2af6c4a3": {
+          "title": "Redesigned Workbench",
+          "visualDirection": "compact broker operations dashboard",
+          "parentDraftId": "287ac183-0201-4fff-a3f7-85546e941190",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-11-11T13:20:29Z"
+    },
+    "/admin": {
+      "targetKind": "existing-ui",
+      "projectId": "26e7eaf0-9a21-479e-805a-bcbb0f028a1e",
+      "baselineDraftId": "d17e6245-a117-4060-b7c0-a2781e93d163",
+      "activeDraftId": "d17e6245-a117-4060-b7c0-a2781e93d163",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "559b57de-09a9-42ea-ac81-fb7081fb33ef",
+        "fd640e3b-e715-4527-a73c-e64072fea0e2",
+        "public-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "public-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/26e7eaf0-9a21-479e-805a-bcbb0f028a1e/brand-assets/public-logo.png/logo.png",
+          "sourcePath": "public/logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "src/app/globals.css",
+        "src/app/admin/page.tsx",
+        "src/components/admin-organizations.tsx",
+        ".superdesign/tmp/workbench.html"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "32d39d85cfbffdd4d963eeb6a0defb7d83c9b80c11feca335545642169cc18ab",
+        "src/app/globals.css": "77786846d3a5a8541cf838676e5bc93b79b75fd1481c705e734e419ad2f5bdd7",
+        "src/app/admin/page.tsx": "b3b97f355e0652bee90c30e1cb445fb102408607c3186a0bf0e2283987ff36b1",
+        "src/components/admin-organizations.tsx": "75f9638fec12c44e243829977231ecfe46200abe9e039390b4d272ebfd0689d1",
+        ".superdesign/tmp/workbench.html": "e73b6521b0d868b0b5a4a49d6d93a78650721ffc4df0739a845e7a6ef5550ca0"
+      },
+      "drafts": {
+        "d17e6245-a117-4060-b7c0-a2781e93d163": {
+          "title": "Professional Admin Workspace",
+          "visualDirection": "broker review workbench",
+          "currentVersion": 2
+        }
+      },
+      "updatedAt": "2026-11-11T14:53:58Z"
+    }
+  }
+}

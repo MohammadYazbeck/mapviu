@@ -1,0 +1,101 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Locale } from "@/lib/locale";
+import { t } from "@/lib/locale";
+
+export type ListingSummaryData = {
+  id: string;
+  title: string;
+  status: string;
+  publicationState: string;
+  propertyType: string;
+  offerType: string;
+  salePrice: number | null;
+  saleCurrency: string | null;
+  rentPrice: number | null;
+  rentCurrency: string | null;
+  rentTermMonths: number | null;
+  priceAmount: number | null;
+  currency: string | null;
+  areaSquareMeters: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  locationText: string;
+  dataVersion: number;
+  coverImageId: string | null;
+};
+
+const propertyLabels: Record<string, string> = {
+  land: "Land", apartment: "Apartment", house: "House / villa", shop: "Shop",
+  office: "Office", building: "Building", warehouse: "Warehouse", other: "Other",
+};
+
+function money(value: number, currency: string | null, locale: Locale) {
+  return `${value.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${currency ?? ""}`.trim();
+}
+
+function prices(listing: ListingSummaryData, locale: Locale) {
+  if (listing.dataVersion === 0) {
+    return listing.priceAmount === null ? [] : [{ label: null, amount: money(listing.priceAmount, listing.currency, locale), term: null }];
+  }
+  return [
+    listing.offerType !== "rent" && listing.salePrice !== null
+      ? { label: t(locale, listing.offerType === "share" ? "Share" : "Sale"), amount: money(listing.salePrice, listing.saleCurrency, locale), term: null } : null,
+    (listing.offerType === "rent" || listing.offerType === "both") && listing.rentPrice !== null
+      ? { label: t(locale, "Rent"), amount: money(listing.rentPrice, listing.rentCurrency, locale),
+        term: `${(listing.rentTermMonths ?? 1).toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${t(locale, "months")}` } : null,
+  ].filter((value): value is { label: string; amount: string; term: string | null } => value !== null);
+}
+
+export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLevel = 2, action }: {
+  listing: ListingSummaryData;
+  href: string;
+  imageSrc: string | null;
+  locale: Locale;
+  headingLevel?: 2 | 3;
+  action?: ReactNode;
+}) {
+  const status = t(locale, listing.status[0].toUpperCase() + listing.status.slice(1));
+  const publication = t(locale, listing.publicationState[0].toUpperCase() + listing.publicationState.slice(1));
+  const facts = [
+    listing.areaSquareMeters !== null ? `${listing.areaSquareMeters.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${locale === "ar" ? "م²" : "m²"}` : null,
+    listing.bedrooms !== null ? `${listing.bedrooms} ${t(locale, "Bedrooms")}` : null,
+    listing.bathrooms !== null ? `${listing.bathrooms} ${t(locale, "Bathrooms")}` : null,
+  ].filter(Boolean);
+  const priceLines = prices(listing, locale);
+  const titleClass = "line-clamp-2 break-words text-sm font-semibold leading-5 text-[var(--ui-text)] group-hover:text-[var(--ui-primary-hover)] sm:text-base";
+
+  return <li className="border-b border-[var(--ui-border)] last:border-b-0">
+    <Link href={href} className="group grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-[var(--ui-page)] active:bg-[var(--ui-primary-subtle)] sm:grid-cols-[120px_minmax(0,1fr)_minmax(135px,auto)] sm:gap-x-4 sm:px-4">
+      <div className="relative h-[88px] w-[88px] overflow-hidden rounded-md bg-[var(--ui-page)] sm:h-[90px] sm:w-[120px]">
+        {imageSrc ? <Image src={imageSrc} alt="" fill unoptimized sizes="160px" className="object-cover" /> :
+          <span className="flex h-full items-center justify-center px-2 text-center text-xs text-[var(--ui-text-secondary)]">{t(locale, "No photo")}</span>}
+      </div>
+      <div className="min-w-0">
+        {headingLevel === 3 ? <h3 className={titleClass}>{listing.title}</h3> : <h2 className={titleClass}>{listing.title}</h2>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-semibold ${listing.status === "available" ? "bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]" : "bg-[var(--ui-page)] text-[var(--ui-text-secondary)]"}`}>
+            {status}
+          </span>
+          <span className={listing.publicationState === "draft" ? "font-semibold text-[var(--ui-warning)]" : "text-[var(--ui-text-secondary)]"}>{publication}</span>
+        </div>
+        <p className="mt-2 line-clamp-2 text-xs text-[var(--ui-text-secondary)] sm:text-sm">
+          {t(locale, propertyLabels[listing.propertyType] ?? "Other")}
+          {listing.locationText && <> <span aria-hidden="true">|</span> <bdi>{listing.locationText}</bdi></>}
+        </p>
+        {facts.length > 0 && <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium text-[var(--ui-text-secondary)]">
+          {facts.map((fact) => <span key={fact}>{fact}</span>)}
+        </p>}
+      </div>
+      <div className="col-span-2 min-w-0 border-t border-[var(--ui-border)] pt-2 text-sm font-semibold text-[var(--ui-text)] sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:border-t-0 sm:pt-0 sm:text-end">
+        {priceLines.length > 0 ? priceLines.map((line) => <div key={`${line.label}:${line.amount}`} className="break-words leading-5">
+          <p>{line.label && <span className="text-xs font-medium text-[var(--ui-text-secondary)]">{line.label} </span>}<bdi dir="ltr" className="text-base text-[var(--ui-primary-hover)]">{line.amount}</bdi></p>
+          {line.term && <p className="text-xs font-normal text-[var(--ui-text-secondary)]">{t(locale, "Rent term")}: <bdi>{line.term}</bdi></p>}
+        </div>) :
+          <p>{t(locale, "On request")}</p>}
+      </div>
+    </Link>
+    {action && <div className="flex justify-end px-3 pb-3 sm:-mt-2 sm:px-4">{action}</div>}
+  </li>;
+}
