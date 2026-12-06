@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TileLayer } from "react-leaflet";
+import { TileLayer, useMap } from "react-leaflet";
 import type { BaseMap } from "./types";
 import { useLocale } from "@/components/locale-provider";
 
-const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-export const DEFAULT_BASE_MAP: BaseMap = GOOGLE_MAPS_API_KEY ? "google" : "esri";
+export const DEFAULT_BASE_MAP: BaseMap = "google";
 
 function MapNotice({ message }: { message: string }) {
   const { t } = useLocale();
@@ -19,32 +18,22 @@ function MapNotice({ message }: { message: string }) {
 
 function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void }) {
   const { locale } = useLocale();
+  const map = useMap();
   const [session, setSession] = useState<string | null>(null);
+  const [attribution, setAttribution] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const missingKey = !GOOGLE_MAPS_API_KEY;
-
   useEffect(() => {
-    if (missingKey || !GOOGLE_MAPS_API_KEY) {
-      onUnavailable?.();
-      return;
-    }
-
     const controller = new AbortController();
 
-    fetch(`https://tile.googleapis.com/v1/createSession?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`, {
+    fetch("/api/map-tiles/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mapType: "satellite",
-        language: locale === "ar" ? "ar" : "en",
-        region: "SY",
-        highDpi: true,
-      }),
+      body: JSON.stringify({ language: locale === "ar" ? "ar" : "en" }),
       signal: controller.signal,
     })
       .then((response) => {
         if (!response.ok) {
-          throw new Error(`Google tile session failed (${response.status})`);
+          throw new Error("Google satellite is unavailable.");
         }
         return response.json() as Promise<{ session?: string }>;
       })
@@ -62,19 +51,71 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
       });
 
     return () => controller.abort();
-  }, [missingKey, locale, onUnavailable]);
+  }, [locale, onUnavailable]);
 
-  if (missingKey) return <MapNotice message="Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to use Google satellite." />;
+  useEffect(() => {
+    if (!session) return;
+    let controller: AbortController | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const refresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        controller?.abort();
+        controller = new AbortController();
+        const bounds = map.getBounds();
+        const wrap = (longitude: number) => ((longitude + 180) % 360 + 360) % 360 - 180;
+        const west = bounds.getWest();
+        const east = bounds.getEast();
+        const query = new URLSearchParams({
+          session,
+          zoom: String(Math.floor(map.getZoom())),
+          north: String(Math.min(bounds.getNorth(), 89.999)),
+          south: String(Math.max(bounds.getSouth(), -89.999)),
+          west: String(east - west >= 360 ? -180 : wrap(west)),
+          east: String(east - west >= 360 ? 180 : wrap(east)),
+        });
+        fetch(`/api/map-tiles/viewport?${query}`, { signal: controller.signal })
+          .then((response) => {
+            if (!response.ok) throw new Error("Attribution unavailable");
+            return response.json() as Promise<{ copyright?: string }>;
+          })
+          .then((payload) => {
+            if (!payload.copyright) throw new Error("Attribution unavailable");
+            setAttribution(payload.copyright);
+          })
+          .catch((cause: Error) => {
+            if (cause.name !== "AbortError") onUnavailable?.();
+          });
+      }, 150);
+    };
+    map.on("moveend", refresh);
+    map.on("zoomend", refresh);
+    refresh();
+    return () => {
+      map.off("moveend", refresh);
+      map.off("zoomend", refresh);
+      if (timer) clearTimeout(timer);
+      controller?.abort();
+    };
+  }, [map, onUnavailable, session]);
+
+  useEffect(() => {
+    if (!attribution) return;
+    const escaped = attribution.replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[character] ?? character);
+    map.attributionControl.addAttribution(escaped);
+    return () => { map.attributionControl.removeAttribution(escaped); };
+  }, [attribution, map]);
+
   if (error) return <MapNotice message={error} />;
-  if (!session || !GOOGLE_MAPS_API_KEY) return <MapNotice message="Loading Google satellite..." />;
+  if (!session) return <MapNotice message="Loading Google satellite..." />;
 
   return (
     <TileLayer
       key={session}
       attribution="Google Maps"
-      url={`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${encodeURIComponent(
-        session
-      )}&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`}
+      url={`/api/map-tiles/{z}/{x}/{y}?session=${encodeURIComponent(session)}`}
       maxZoom={22}
       keepBuffer={1}
       updateWhenIdle

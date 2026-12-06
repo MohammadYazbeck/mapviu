@@ -110,7 +110,7 @@ test("optional property pin is saved and validated as a pair", () => {
 });
 
 test("a broker explicitly attaches a nearby parcel and can remove the link", () => {
-  const data = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/parcels_wgs84.geojson"), "utf8"));
+  const data = JSON.parse(readFileSync(path.join(process.cwd(), "private/data/parcels_wgs84.geojson"), "utf8"));
   const [west, south, east, north] = data.features[0].bbox as number[];
   const latitude = (south + north) / 2;
   const longitude = (west + east) / 2;

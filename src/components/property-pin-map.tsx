@@ -129,13 +129,13 @@ function PlaceSearch({ onGooglePlaceSelected }: { onGooglePlaceSelected: () => v
   </div>;
 }
 
-export default function PropertyPinMap({ pin, onChange, parcels = [], selectedParcelKey, suggestedParcelKey, highlightGeometry }: {
+export default function PropertyPinMap({ pin, onChange, parcels = [], selectedParcelKey, suggestedParcelKey, highlightGeometry, publicView = false }: {
   pin: PropertyPin | null; onChange?: (pin: PropertyPin) => void;
   parcels?: ParcelCandidate[]; selectedParcelKey?: string | null; suggestedParcelKey?: string | null;
-  highlightGeometry?: Polygon | null;
+  highlightGeometry?: Polygon | null; publicView?: boolean;
 }) {
   const { locale } = useLocale();
-  const [baseMap, setBaseMap] = useState<BaseMap>(DEFAULT_BASE_MAP);
+  const [baseMap, setBaseMap] = useState<BaseMap>(publicView ? "esri" : DEFAULT_BASE_MAP);
   const fallBackToEsri = useCallback(() => setBaseMap("esri"), []);
   const [placingPin, setPlacingPin] = useState(false);
   const center: [number, number] = pin ? [pin.latitude, pin.longitude] : [33.51, 36.11];

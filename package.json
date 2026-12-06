@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,6 +11,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "seed:test-accounts": "tsx scripts/seed-test-accounts.mts",
     "seed:admin": "tsx scripts/seed-admin.mts",
+    "bootstrap:admin": "tsx scripts/bootstrap-admin.mts",
+    "backup:snapshot": "tsx scripts/snapshot-db.mts",
     "reset:broker-password": "tsx scripts/reset-broker-password.mts",
     "test": "node --import tsx --test tests/*.test.mts",
     "test:a11y": "node scripts/audit-accessibility.mjs"

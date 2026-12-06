@@ -4,7 +4,7 @@ import axe from "axe-core";
 import { readFileSync } from "node:fs";
 
 const origin = "http://localhost:3000";
-const parcels = JSON.parse(readFileSync("public/data/parcels_wgs84.geojson", "utf8")).features;
+const parcels = JSON.parse(readFileSync("private/data/parcels_wgs84.geojson", "utf8")).features;
 const counts = new Map();
 for (const parcel of parcels) if (parcel.properties.number) counts.set(parcel.properties.number, (counts.get(parcel.properties.number) ?? 0) + 1);
 const uniqueParcel = [...counts].find(([, count]) => count === 1)?.[0];

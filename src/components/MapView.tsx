@@ -79,8 +79,8 @@ export default function MapView() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/data/parcels_wgs84.geojson").then((response) => response.json() as Promise<FeatureCollection<Geometry, ParcelProps>>),
-      fetch("/data/parcel-land-use.json")
+      fetch("/api/map/data/parcels_wgs84.geojson").then((response) => response.json() as Promise<FeatureCollection<Geometry, ParcelProps>>),
+      fetch("/api/map/data/parcel-land-use.json")
         .then((response) => response.ok ? response.json() as Promise<LandUseAnnotations> : null)
         .catch(() => null),
     ]).then(([geojson, annotations]) => {

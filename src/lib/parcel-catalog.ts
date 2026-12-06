@@ -14,7 +14,7 @@ let catalog: Catalog | undefined;
 
 function loadCatalog(): Catalog {
   if (catalog) return catalog;
-  const raw = readFileSync(path.join(process.cwd(), "public", "data", "parcels_wgs84.geojson"));
+  const raw = readFileSync(path.join(process.cwd(), "private", "data", "parcels_wgs84.geojson"));
   const parsed = JSON.parse(raw.toString()) as FeatureCollection;
   catalog = { version: createHash("sha256").update(raw).digest("hex").slice(0, 16), features: parsed.features as Parcel[] };
   return catalog;

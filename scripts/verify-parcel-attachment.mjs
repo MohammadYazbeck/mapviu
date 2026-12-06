@@ -7,7 +7,7 @@ const accounts = readFileSync("TEST_ACCOUNTS.local.md", "utf8");
 const row = accounts.split("\n").find((line) => line.includes("broker.alpha@mapviu.test"));
 if (!row) throw new Error("Seed local test accounts first.");
 const password = row.split("|")[3].trim().replaceAll("`", "");
-const parcel = JSON.parse(readFileSync("public/data/parcels_wgs84.geojson", "utf8")).features[0];
+const parcel = JSON.parse(readFileSync("private/data/parcels_wgs84.geojson", "utf8")).features[0];
 const [west, south, east, north] = parcel.bbox;
 const latitude = (south + north) / 2;
 const longitude = (west + east) / 2;

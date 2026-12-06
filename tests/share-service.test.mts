@@ -93,7 +93,7 @@ test("broker photo follows contact visibility and share expiry", async () => {
 });
 
 test("shared listing includes only the selected parcel geometry", async () => {
-  const geojson = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/parcels_wgs84.geojson"), "utf8"));
+  const geojson = JSON.parse(readFileSync(path.join(process.cwd(), "private/data/parcels_wgs84.geojson"), "utf8"));
   const [west, south, east, north] = geojson.features[0].bbox as number[];
   const latitude = (south + north) / 2;
   const longitude = (west + east) / 2;

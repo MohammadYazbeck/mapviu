@@ -2,13 +2,14 @@
 
 Production deployment preparation and verification: [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Next.js parcel map prototype and broker-platform work in progress. The map
-remains public. Approved brokers can manage private listings in their own
+Next.js parcel map prototype and broker-platform work in progress. The full map
+requires sign-in; client share links show only their authorized property pin
+and selected parcel. Approved brokers can manage private listings in their own
 organization; registration starts with an access request.
 
 ## Local setup
 
-Use Node.js 22.13 or later. From `web/`:
+Use Node.js 22.16 or later. From `web/`:
 
 ```powershell
 npm install
@@ -23,16 +24,16 @@ Open `http://localhost:3000`. `setup:local` creates an ignored `.env.local`
 with a random authentication secret. The ignored SQLite database is
 `data/mapviu.sqlite`; back it up before replacing it. Set `BETTER_AUTH_URL`
 to the exact public origin if using another port or domain.
-For Google satellite tiles, set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` to a key
-restricted to Map Tiles API. For place autocomplete, set the server-only
+For Google satellite tiles, set the server-only `GOOGLE_MAP_TILES_API_KEY` to a
+key restricted to Map Tiles API and the server IP. For place autocomplete, set the server-only
 `GOOGLE_PLACES_API_KEY` to a separate server-only key restricted to Places API
 (New) and Geocoding API. Duplicate parcel numbers and selected parcels look up
 an estimated locality on demand; no returned address is saved.
 The map uses Google satellite by default when its tile key is configured,
 and falls back to Esri if Google is unavailable. Parcel-number search remains
 separate from place search. Both APIs require billing and
-quotas. The place endpoint has a local in-memory request limit; use a shared
-rate limiter and properly restricted credentials before public deployment.
+quotas. The map and place endpoints have local in-memory request limits;
+set Google Cloud daily quotas before public deployment.
 Local account credentials are written to the Git-ignored
 `TEST_ACCOUNTS.local.md` by the seed commands. The admin can approve, suspend,
 reinstate, and ban broker organizations at `/admin`; suspension and bans require

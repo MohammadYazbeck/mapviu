@@ -1,4 +1,5 @@
 import { autocompletePlaces, getPlaceLocation, GooglePlacesError } from "@/lib/google-places";
+import { auth } from "@/lib/auth";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
 const sessionPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -21,6 +22,8 @@ function limited(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session) return Response.json({ error: "Sign in required." }, { status: 401, headers: noStore });
   if (limited(request)) return Response.json({ error: "Too many searches. Try again shortly." }, { status: 429, headers: noStore });
   let body: Record<string, unknown>;
   try {
