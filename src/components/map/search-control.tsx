@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { useMap } from "react-leaflet";
 import type { FeatureCollection, Geometry } from "geojson";
 import { centroidOf } from "./geometry";
+import { fitSelectedParcel } from "./parcel-viewport";
 import type { BaseMap, ParcelFeature, ParcelProps, Selection } from "./types";
 import type { PlaceSuggestion, PlaceLocation } from "@/lib/google-places";
 import { useLocale } from "@/components/locale-provider";
@@ -92,7 +93,7 @@ export function SearchControl({ data, baseMap, onSelect, onGooglePlaceSelected }
 
   function goToParcel(target: SearchMatch) {
     const layer = L.geoJSON(target.feature);
-    map.fitBounds(layer.getBounds(), { padding: [60, 60], maxZoom: 19 });
+    fitSelectedParcel(map, layer.getBounds());
     onSelect({ index: target.index, feature: target.feature,
       props: target.feature.properties, center: centroidOf(target.feature) });
     setChoices([]);

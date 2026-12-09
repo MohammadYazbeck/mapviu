@@ -10,6 +10,7 @@ import {
 import L, { type LatLngBoundsExpression } from "leaflet";
 import { useMap, useMapEvents } from "react-leaflet";
 import { useLocale } from "@/components/locale-provider";
+import { Scan } from "lucide-react";
 import {
   DEFAULT_OVERLAY_TRANSFORM,
   type OverlayTransform,
@@ -39,7 +40,9 @@ export function FitToSiteButton({ bounds }: { bounds: LatLngBoundsExpression | n
   return (
     <button
       data-map-ui="true"
-      className="absolute left-3 top-[9.6rem] z-[1000] rounded-full border border-white/70 bg-white/95 px-4 py-2 text-xs font-semibold text-[var(--ui-text)] shadow-lg backdrop-blur hover:bg-white md:left-1/2 md:top-4 md:-translate-x-1/2"
+      aria-label={t("See whole map")}
+      title={t("See whole map")}
+      className="absolute right-[10px] bottom-[calc(6rem+var(--map-controls-lift,0px))] z-[1000] flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-white/70 bg-white/95 text-xs font-semibold text-[var(--ui-text)] shadow-lg backdrop-blur hover:bg-white md:right-auto md:bottom-auto md:left-1/2 md:top-4 md:h-auto md:w-auto md:-translate-x-1/2 md:rounded-full md:px-4 md:py-2"
       onClick={(event) => {
         event.stopPropagation();
         if (bounds) {
@@ -48,7 +51,8 @@ export function FitToSiteButton({ bounds }: { bounds: LatLngBoundsExpression | n
       }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {t("See whole map")}
+      <Scan size={16} aria-hidden="true" className="md:hidden" />
+      <span className="hidden md:inline">{t("See whole map")}</span>
     </button>
   );
 }
@@ -113,9 +117,15 @@ function angleFromCenter(center: L.Point, point: L.Point) {
 export function FixedTransformController({
   transform,
   setTransform,
+  onSave,
+  saveState,
+  mobileHidden,
 }: {
   transform: OverlayTransform;
   setTransform: Dispatch<SetStateAction<OverlayTransform>>;
+  onSave: () => void;
+  saveState: "idle" | "saving" | "saved" | "error";
+  mobileHidden: boolean;
 }) {
   const { locale, t } = useLocale();
   const map = useMap();
@@ -199,19 +209,23 @@ export function FixedTransformController({
   return (
     <div
       data-map-ui="true"
-      className="absolute inset-x-3 bottom-3 z-[1000] rounded-lg border border-white/70 bg-white/95 p-3 text-xs text-[var(--ui-text)] shadow-xl backdrop-blur md:inset-x-auto md:left-1/2 md:w-[21rem] md:-translate-x-1/2"
+      className={`absolute inset-x-3 bottom-3 z-[1000] rounded-lg border border-white/70 bg-white/95 p-3 text-xs text-[var(--ui-text)] shadow-xl backdrop-blur md:inset-x-auto md:left-1/2 md:w-[21rem] md:-translate-x-1/2 ${mobileHidden ? "hidden md:block" : ""}`}
       onClick={(event) => event.stopPropagation()}
       onPointerDown={stopMapGesture}
     >
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold">{t("Overlay controller")}</span>
-        <button
-          className="rounded border border-[var(--ui-accent)]/25 bg-white px-2 py-1 text-xs font-semibold text-[var(--ui-text)] shadow-sm hover:bg-[var(--ui-accent)]/10"
-          onClick={() => setTransform(DEFAULT_OVERLAY_TRANSFORM)}
-        >
-          {t("reset")}
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" className="rounded border border-[var(--ui-accent)]/25 bg-white px-2 py-1 text-xs font-semibold text-[var(--ui-text)] hover:bg-[var(--ui-accent)]/10"
+            onClick={() => setTransform(DEFAULT_OVERLAY_TRANSFORM)}>{t("reset")}</button>
+          <button type="button" disabled={saveState === "saving"} onClick={onSave}
+            className="rounded bg-[var(--ui-primary)] px-2 py-1 text-xs font-semibold text-white hover:bg-[var(--ui-primary-hover)] disabled:opacity-60">
+            {t(saveState === "saving" ? "Saving..." : "Save changes")}
+          </button>
+        </div>
       </div>
+      {saveState === "saved" && <p role="status" className="mb-2 text-[var(--ui-primary)]">{t("Changes saved")}</p>}
+      {saveState === "error" && <p role="alert" className="mb-2 text-red-700">{t("Could not save overlay")}</p>}
 
       <div className="grid grid-cols-[5.75rem_5.75rem_1fr] gap-3 md:grid-cols-[7rem_7rem_1fr]">
         <div

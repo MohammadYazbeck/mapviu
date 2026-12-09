@@ -33,6 +33,6 @@ export function BrokerProfileForm({ initial, fallbackName, readOnly }: {
     <label className="text-sm font-medium">{t("Email (optional)")}<input disabled={readOnly} name="contactEmail" type="email" maxLength={254} defaultValue={initial?.contactEmail ?? ""} className={inputClass} /></label>
     {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
     {message && <p role="status" className="text-sm text-[var(--ui-primary-hover)] sm:col-span-2">{message}</p>}
-    {!readOnly && <button disabled={busy} className="w-fit rounded-md bg-[var(--ui-primary)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{t("Save profile")}</button>}
+    {!readOnly && <button disabled={busy} className="min-h-11 w-full rounded-md bg-[var(--ui-primary)] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 sm:w-fit">{t("Save profile")}</button>}
   </form>;
 }

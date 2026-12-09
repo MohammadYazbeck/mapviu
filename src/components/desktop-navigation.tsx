@@ -17,12 +17,11 @@ export function DesktopNavigation({ role, brokerAccess }: {
       { href: "/broker/orders", label: "Orders", active: pathname.startsWith("/broker/orders") },
       { href: "/broker/profile", label: "Account", active: pathname === "/broker/profile" },
     ] : []),
-    { href: "/", label: "Map", active: false },
+    { href: "/", label: "Map", active: pathname === "/" },
   ] : [
     { href: "/admin", label: "Overview", active: pathname === "/admin" },
-    { href: "/admin#organizations-heading", label: "Brokers", active: pathname.startsWith("/admin/brokers") },
-    { href: "/admin#activity-heading", label: "Activity", active: false },
-    { href: "/", label: "Map", active: false },
+    { href: "/admin/brokers", label: "Brokers", active: pathname.startsWith("/admin/brokers") },
+    { href: "/", label: "Map", active: pathname === "/" },
   ];
 
   return <nav aria-label={t("Navigation")} className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">

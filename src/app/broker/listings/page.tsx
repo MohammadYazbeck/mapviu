@@ -15,7 +15,7 @@ import { Plus } from "lucide-react";
 const statuses = new Set(["available", "sold", "rented", "archived"]);
 
 export default async function ListingsPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; publication?: string; page?: string }>;
 }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
@@ -26,8 +26,9 @@ export default async function ListingsPage({ searchParams }: {
   const query = typeof params.q === "string" ? params.q.slice(0, 100) : "";
   const status = typeof params.status === "string" && statuses.has(params.status)
     ? params.status as ListingStatus : "all";
-  const result = listListingsForUser(session.user.id, query, status, Number(params.page ?? "1"));
-  const pageHref = (page: number) => `/broker/listings?${new URLSearchParams({ q: query, status, page: String(page) })}`;
+  const publication = params.publication === "draft" || params.publication === "published" ? params.publication : "all";
+  const result = listListingsForUser(session.user.id, query, status, Number(params.page ?? "1"), publication);
+  const pageHref = (page: number) => `/broker/listings?${new URLSearchParams({ q: query, status, publication, page: String(page) })}`;
 
   return <div className="workspace-shell">
     <BrokerHeader brokerAccess={access.state} />
@@ -38,7 +39,7 @@ export default async function ListingsPage({ searchParams }: {
           <p className="workspace-subtitle">{result.count.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} {locale === "ar" ? "عقارات" : result.count === 1 ? "listing" : "listings"}</p></div>
         {access.state === "active" && <Link href="/broker/listings/new" className="hidden min-h-11 items-center gap-2 rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)] sm:inline-flex"><Plus size={17} aria-hidden="true" />{t(locale, "New listing")}</Link>}
       </div>
-      <ListingFilters query={query} status={status} />
+      <ListingFilters query={query} status={status} publication={publication} />
       {result.items.length === 0 ? <p className="workspace-empty mt-4">{t(locale, "No listings found.")}</p> :
         <ul className="mt-4 border-y border-[var(--ui-border)] bg-white">
           {result.items.map((listing) => <ListingSummaryRow key={listing.id} listing={listing}

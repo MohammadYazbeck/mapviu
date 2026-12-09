@@ -172,7 +172,7 @@ export function BaseMapControl({
   return (
     <div
       data-map-ui="true"
-      className="absolute left-3 top-[4.25rem] z-[1000] flex overflow-hidden rounded-full border border-white/70 bg-white/95 shadow-lg backdrop-blur md:left-5"
+      className="absolute left-3 top-[4.25rem] z-[1000] flex overflow-hidden rounded-lg border border-white/70 bg-white/95 shadow-lg backdrop-blur md:left-5 md:rounded-full"
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
     >

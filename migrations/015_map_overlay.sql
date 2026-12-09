@@ -1,0 +1,10 @@
+CREATE TABLE map_overlay_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  lat REAL NOT NULL DEFAULT 0,
+  lng REAL NOT NULL DEFAULT 0,
+  rotation_deg REAL NOT NULL DEFAULT 0,
+  scale REAL NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO map_overlay_settings (id) VALUES (1);

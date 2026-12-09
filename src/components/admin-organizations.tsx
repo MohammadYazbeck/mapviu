@@ -21,12 +21,21 @@ type Organization = {
 const filters = ["all", "pending", "active", "suspended", "banned"] as const;
 type Filter = (typeof filters)[number];
 
-export function AdminOrganizations({ organizations }: { organizations: Organization[] }) {
+export function AdminOrganizations({ organizations, initialFilter = "all" }: { organizations: Organization[]; initialFilter?: Filter }) {
   const { locale, t } = useLocale();
-  const [filter, setFilter] = useState<Filter>(organizations.some((organization) => organization.status === "pending") ? "pending" : "all");
-  const visible = organizations.filter((organization) => filter === "all" || organization.status === filter);
+  const [filter, setFilter] = useState<Filter>(initialFilter);
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
+  const visible = organizations.filter((organization) =>
+    (filter === "all" || organization.status === filter) &&
+    (!normalizedQuery || [organization.name, organization.ownerName, organization.ownerEmail]
+      .some((value) => value.toLocaleLowerCase(locale).includes(normalizedQuery))));
 
   return <>
+    <label className="mt-6 block max-w-md text-sm font-medium">{t("Search brokers")}
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+        className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm outline-none focus:border-[var(--ui-primary)]" />
+    </label>
     <div className="mt-4 grid grid-cols-3 gap-1 border-b border-[var(--ui-border)] pb-2 sm:flex sm:gap-1 sm:overflow-x-auto sm:pb-0" role="group" aria-label={t("Organization status")}>
       {filters.map((item) => <button key={item} type="button" aria-pressed={filter === item}
         onClick={() => setFilter(item)}
@@ -34,7 +43,7 @@ export function AdminOrganizations({ organizations }: { organizations: Organizat
         {t(item[0].toUpperCase() + item.slice(1))}
       </button>)}
     </div>
-    {visible.length === 0 ? <p className="py-8 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "لا توجد حسابات في هذا العرض." : "No organizations in this view."}</p> :
+    {visible.length === 0 ? <p className="py-8 text-sm text-[var(--ui-text-secondary)]">{t("No brokers in this view.")}</p> :
       <ul className="mt-3 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white sm:mt-0">
         {visible.map((organization) => <li key={organization.id} className="px-4 py-4 sm:px-5">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
@@ -47,7 +56,7 @@ export function AdminOrganizations({ organizations }: { organizations: Organizat
               </div>
               <p className="mt-1 break-words text-sm text-[var(--ui-text-secondary)]">{organization.ownerName} | <span className="break-all">{organization.ownerEmail}</span></p>
               <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "تاريخ الطلب" : "Requested"} {organization.createdAt} UTC | {organization.listingCount} {t("Listings")}</p>
-              <Link href={`/admin/brokers/${organization.id}`} className="mt-2 inline-block text-sm font-medium text-[var(--ui-primary)] hover:underline">{t("Inspect listings")}</Link>
+              <Link href={`/admin/brokers/${organization.id}`} className="mt-2 inline-block text-sm font-medium text-[var(--ui-primary)] hover:underline">{t("Manage broker")}</Link>
               {organization.subscriptionEndsAt && <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">
                 {locale === "ar" ? "الاشتراك حتى" : "Subscription until"} {new Date(organization.subscriptionEndsAt).toLocaleDateString(locale === "ar" ? "ar-SY" : "en-US")}
                 {organization.subscriptionExpired ? locale === "ar" ? " (منتهي)" : " (expired)" : ""}

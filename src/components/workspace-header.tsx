@@ -6,6 +6,7 @@ import { MobileAppNav } from "@/components/mobile-app-nav";
 import { DesktopNavigation } from "@/components/desktop-navigation";
 import { getLocale } from "@/lib/locale-server";
 import { t } from "@/lib/locale";
+import { Map as MapIcon } from "lucide-react";
 
 export async function WorkspaceHeader({ role, brokerAccess }: {
   role: "broker" | "admin";
@@ -21,9 +22,13 @@ export async function WorkspaceHeader({ role, brokerAccess }: {
           <Image src="/logo.png" width={178} height={55} alt="Mapivu" className="h-8 w-auto lg:h-9" priority />
         </Link>
         <DesktopNavigation role={role} brokerAccess={brokerAccess} />
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className={`shrink-0 items-center gap-1.5 ${role === "broker" && brokerAccess !== "other" ? "hidden lg:flex" : "flex"}`}>
           <LocaleSwitcher /><SignOutButton />
         </div>
+        {role === "broker" && <Link href="/" aria-label={t(locale, "Map")} title={t(locale, "Map")}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border)] text-[var(--ui-primary)] hover:border-[var(--ui-primary)] hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] lg:hidden">
+          <MapIcon size={20} strokeWidth={1.9} aria-hidden="true" />
+        </Link>}
       </div>
     </header>
     <MobileAppNav role={role} brokerAccess={brokerAccess} />

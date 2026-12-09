@@ -1,0 +1,12 @@
+[Unit]
+Description=MAPIVU local database and uploads backup
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/srv/projects/mapivu/.env.production
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/local/sbin/mapivu-local-backup
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

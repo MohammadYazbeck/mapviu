@@ -49,6 +49,8 @@ test("active broker can create and search a listing; pending broker cannot", () 
   assert.throws(() => publishListing("broker-a", listing.id, listing.version),
     (error) => error instanceof ListingError && error.status === 400);
   assert.equal(listListingsForUser("broker-a", "hillside", "all", 1).count, 1);
+  assert.equal(listListingsForUser("broker-a", "hillside", "all", 1, "draft").count, 1);
+  assert.equal(listListingsForUser("broker-a", "hillside", "all", 1, "published").count, 0);
   assert.equal(listListingsForUser("broker-b", "hillside", "all", 1).count, 0);
   assert.equal(db.prepare("SELECT count(*) AS count FROM audit_events WHERE subject_id = ?").get(listingId)?.count, 1);
 });

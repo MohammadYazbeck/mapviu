@@ -4,6 +4,13 @@
 .desktop-nav-link::after { content: ""; position: absolute; inset-inline: 12px; bottom: -12px; height: 2px; border-radius: 2px; background: var(--ui-primary); opacity: 0; transform: scaleX(.5); transition: opacity 150ms ease, transform 150ms ease; }
 .desktop-nav-link[aria-current="page"]::after { opacity: 1; transform: scaleX(1); }
 .desktop-nav-link:not([aria-current="page"]):hover::after { opacity: .4; transform: scaleX(1); }
+.locale-menu { transform-origin: top left; animation: locale-menu-in 160ms ease-out both; }
+.password-dialog { top: var(--password-dialog-center, 50%); max-height: var(--password-dialog-height, calc(100dvh - 2rem)); transform: translateY(-50%); }
+.password-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.password-dialog > form { flex: 1 1 auto; }
+.password-dialog-fields { scroll-padding-block: 16px; }
+@keyframes locale-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .locale-menu { animation: none; } }
 .workspace-welcome { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 192px; overflow: hidden; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); padding: 24px; }
 .workspace-welcome::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url('/broker-welcome.webp') left center / cover no-repeat; }
 .workspace-welcome > * { position: relative; }
@@ -22,10 +29,15 @@
 .workspace-dashboard-panel { border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); padding: 16px; }
 .workspace-dashboard-panel .workspace-section-head { min-height: 32px; }
 .workspace-dashboard-panel .workspace-empty { border: 0; }
+.workspace-dashboard-attention { order: 1; }
+.workspace-dashboard-recent { order: 2; }
 .workspace-section-title { font-size: 19px; font-weight: 600; line-height: 1.4; }
 .workspace-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .workspace-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
 .workspace-metric { min-width: 0; padding: 16px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); }
+.workspace-metric-link { display: block; transition: border-color 150ms ease, background-color 150ms ease; }
+.workspace-metric-link:hover { border-color: var(--ui-primary); background: var(--ui-primary-subtle); }
+.workspace-metric-link:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .workspace-metric-label { color: var(--ui-text-secondary); font-size: 12px; font-weight: 500; }
 .workspace-metric-value { display: block; margin-top: 10px; color: var(--ui-text); font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 .workspace-metric[data-accent="green"] .workspace-metric-value { color: var(--ui-primary); }
@@ -49,6 +61,8 @@
   .workspace-main { padding: 32px 32px 96px; }
   .workspace-title { font-size: 30px; }
   .workspace-dashboard-grid { grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); }
+  .workspace-dashboard-recent { order: 1; }
+  .workspace-dashboard-attention { order: 2; }
   .workspace-welcome { min-height: 244px; padding: 32px 40px; }
 }
 

@@ -47,10 +47,117 @@ export function listOrganizations(actorUserId: string) {
   }));
 }
 
+export type AdminBrokerProfile = {
+  id: string;
+  organizationName: string;
+  status: OrganizationStatus;
+  ownerUserId: string;
+  ownerName: string;
+  ownerEmail: string;
+  contactName: string;
+  contactPhone: string;
+  contactWhatsapp: string;
+  contactEmail: string;
+};
+
+export function getBrokerForAdmin(actorUserId: string, organizationId: string): AdminBrokerProfile {
+  if (!isSuperAdmin(actorUserId)) throw new AdminActionError("Admin access required.", 403);
+  const row = db.prepare(`
+    SELECT o.id, o.name AS organizationName, o.status,
+      u.id AS ownerUserId, u.name AS ownerName, u.email AS ownerEmail,
+      p.contact_name AS contactName, p.contact_phone AS contactPhone,
+      p.contact_whatsapp AS contactWhatsapp, p.contact_email AS contactEmail
+    FROM broker_organizations o
+    JOIN broker_memberships m ON m.organization_id = o.id AND m.role = 'owner'
+    JOIN user u ON u.id = m.user_id
+    LEFT JOIN broker_profiles p ON p.user_id = u.id
+    WHERE o.id = ? LIMIT 1
+  `).get(organizationId) as (Omit<AdminBrokerProfile, "contactName" | "contactPhone" | "contactWhatsapp" | "contactEmail"> & {
+    contactName: string | null; contactPhone: string | null;
+    contactWhatsapp: string | null; contactEmail: string | null;
+  }) | undefined;
+  if (!row) throw new AdminActionError("Broker not found.", 404);
+  return {
+    ...row,
+    contactName: row.contactName ?? "",
+    contactPhone: row.contactPhone ?? "",
+    contactWhatsapp: row.contactWhatsapp ?? "",
+    contactEmail: row.contactEmail ?? "",
+  };
+}
+
+export function updateBrokerProfileForAdmin(actorUserId: string, organizationId: string, value: unknown): AdminBrokerProfile {
+  if (!isSuperAdmin(actorUserId)) throw new AdminActionError("Admin access required.", 403);
+  if (!value || typeof value !== "object") throw new AdminActionError("Invalid broker profile.", 400);
+  const data = value as Record<string, unknown>;
+  const field = (name: string, max: number, min = 0) => {
+    if (typeof data[name] !== "string") throw new AdminActionError(`Invalid ${name}.`, 400);
+    const text = data[name].trim();
+    if (text.length < min || text.length > max) throw new AdminActionError(`Invalid ${name}.`, 400);
+    return text;
+  };
+  const next = {
+    organizationName: field("organizationName", 120, 2),
+    ownerName: field("ownerName", 120, 2),
+    contactName: field("contactName", 120),
+    contactPhone: field("contactPhone", 40),
+    contactWhatsapp: field("contactWhatsapp", 40),
+    contactEmail: field("contactEmail", 254),
+  };
+  const hasContact = Boolean(next.contactName || next.contactPhone || next.contactWhatsapp || next.contactEmail);
+  if (hasContact && (next.contactName.length < 2 || next.contactPhone.length < 5)) {
+    throw new AdminActionError("Contact name and phone are required together.", 400);
+  }
+  if (next.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.contactEmail)) {
+    throw new AdminActionError("Invalid contact email.", 400);
+  }
+
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const previous = getBrokerForAdmin(actorUserId, organizationId);
+    if (previous.status !== "active" && previous.status !== "suspended") {
+      throw new AdminActionError("Approve the broker before editing the profile.", 403);
+    }
+    const changedFields = (Object.keys(next) as (keyof typeof next)[]).filter((key) => previous[key] !== next[key]);
+    if (changedFields.length > 0) {
+      if (changedFields.includes("organizationName")) {
+        db.prepare("UPDATE broker_organizations SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+          .run(next.organizationName, organizationId);
+      }
+      if (changedFields.includes("ownerName")) {
+        db.prepare("UPDATE user SET name = ?, updatedAt = ? WHERE id = ?")
+          .run(next.ownerName, new Date().toISOString(), previous.ownerUserId);
+      }
+      if (changedFields.some((key) => key.startsWith("contact"))) {
+        if (hasContact) {
+          db.prepare(`
+            INSERT INTO broker_profiles (user_id, contact_name, contact_phone, contact_whatsapp, contact_email)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET contact_name = excluded.contact_name,
+              contact_phone = excluded.contact_phone, contact_whatsapp = excluded.contact_whatsapp,
+              contact_email = excluded.contact_email, updated_at = CURRENT_TIMESTAMP
+          `).run(previous.ownerUserId, next.contactName, next.contactPhone, next.contactWhatsapp, next.contactEmail);
+        } else {
+          db.prepare("DELETE FROM broker_profiles WHERE user_id = ?").run(previous.ownerUserId);
+        }
+      }
+      db.prepare(`
+        INSERT INTO audit_events (id, actor_user_id, organization_id, action, subject_type, subject_id, details_json)
+        VALUES (?, ?, ?, 'organization.profile_updated', 'broker_organization', ?, ?)
+      `).run(randomUUID(), actorUserId, organizationId, organizationId, JSON.stringify({ changedFields }));
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  return getBrokerForAdmin(actorUserId, organizationId);
+}
+
 export function listRecentAdminEvents(actorUserId: string) {
   if (!isSuperAdmin(actorUserId)) throw new AdminActionError("Admin access required.", 403);
   return db.prepare(`
-    SELECT e.id, e.action, e.details_json AS detailsJson, e.created_at AS createdAt,
+    SELECT e.id, e.action, e.organization_id AS organizationId, e.details_json AS detailsJson, e.created_at AS createdAt,
       o.name AS organizationName, u.email AS actorEmail
     FROM audit_events e
     LEFT JOIN broker_organizations o ON o.id = e.organization_id
@@ -61,6 +168,7 @@ export function listRecentAdminEvents(actorUserId: string) {
   `).all() as {
     id: string;
     action: string;
+    organizationId: string | null;
     detailsJson: string;
     createdAt: string;
     organizationName: string | null;

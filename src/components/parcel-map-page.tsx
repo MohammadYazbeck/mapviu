@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLocale } from "@/components/locale-provider";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import type { OverlayTransform } from "@/components/map/types";
 
 function MapLoading() {
   const { t } = useLocale();
@@ -16,7 +17,11 @@ const MapView = dynamic(() => import("@/components/MapView"), {
   loading: () => <MapLoading />,
 });
 
-export function ParcelMapPage() {
+export function ParcelMapPage({ workspaceHref, canManageOverlay, overlayTransform }: {
+  workspaceHref: "/admin" | "/broker";
+  canManageOverlay: boolean;
+  overlayTransform: OverlayTransform;
+}) {
   const { t } = useLocale();
   return (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-[var(--ui-text)]">
@@ -36,13 +41,13 @@ export function ParcelMapPage() {
               <div className="text-sm font-semibold text-[var(--ui-text)]">{t("Parcel Map")}</div>
             </div>
           </div>
-          <nav className="flex items-center gap-2"><LocaleSwitcher /><Link href="/broker" className="inline-flex min-h-10 items-center rounded-md bg-[var(--ui-primary)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--ui-primary-hover)] sm:text-sm">
+          <nav className="flex items-center gap-2"><div className="hidden lg:block"><LocaleSwitcher /></div><Link href={workspaceHref} className="inline-flex min-h-10 items-center rounded-md bg-[var(--ui-primary)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--ui-primary-hover)] sm:text-sm">
             {t("Workspace")}
           </Link></nav>
         </div>
       </header>
-      <main className="relative min-h-0 flex-1">
-        <MapView />
+      <main className="relative isolate min-h-0 flex-1">
+        <MapView canManageOverlay={canManageOverlay} initialOverlayTransform={overlayTransform} />
       </main>
     </div>
   );

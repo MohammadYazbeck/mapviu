@@ -10,10 +10,12 @@ import {
   featureIntersectsBounds,
   perimeterOfFeature,
 } from "./geometry";
-import { STATUS_COLORS, type BaseMap, type ParcelFeature, type ParcelProps, type ParcelStatus, type PlanningCategory, type Selection } from "./types";
+import { STATUS_COLORS, type ParcelFeature, type ParcelProps, type ParcelStatus, type PlanningCategory, type Selection } from "./types";
 import { useLocale } from "@/components/locale-provider";
 import { lookupParcelLocality } from "@/lib/parcel-locality";
 import { toDonums } from "@/lib/area";
+import { Layers3, X } from "lucide-react";
+import { fitSelectedParcel } from "./parcel-viewport";
 
 const LABEL_MIN_ZOOM = 17;
 const VIEWPORT_CULL_MIN_ZOOM = 15;
@@ -57,26 +59,29 @@ export function ParcelVisibilityToggle({
   return (
     <button
       data-map-ui="true"
-      className="absolute left-3 top-[6.9rem] z-[1000] flex items-center gap-2 rounded-full border border-white/70 bg-white/95 px-3 py-2 text-xs font-semibold text-[var(--ui-text)] shadow-lg backdrop-blur hover:bg-white md:left-5"
+      className={`absolute bottom-[calc(.75rem+var(--map-controls-lift,0px))] left-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold shadow-[0_3px_14px_rgba(20,33,43,0.14)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] md:bottom-auto md:top-[6.9rem] md:left-5 ${visible ? "border-[var(--ui-primary)] bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]" : "border-[var(--ui-border)] bg-white text-[var(--ui-text)] hover:border-[var(--ui-primary)] hover:bg-[var(--ui-primary-subtle)]"}`}
       onClick={(event) => {
         event.stopPropagation();
         onChange(!visible);
       }}
       onPointerDown={(event) => event.stopPropagation()}
       aria-pressed={visible}
+      aria-label={t(visible ? "Hide parcels" : "Show parcels")}
     >
+      <Layers3 size={17} strokeWidth={1.8} aria-hidden="true" className={visible ? "text-[var(--ui-primary)]" : "text-[var(--ui-text-secondary)]"} />
+      <span>{t("Parcels")}</span>
       <span
-        className={`relative h-5 w-9 rounded-full transition ${
-          visible ? "bg-[var(--ui-primary)]" : "bg-slate-300"
+        className={`relative ms-1 h-5 w-9 shrink-0 rounded-full border transition-colors ${
+          visible ? "border-[var(--ui-primary)] bg-[var(--ui-primary)]" : "border-[var(--ui-text-secondary)]/20 bg-[var(--ui-text-secondary)]/40"
         }`}
+        aria-hidden="true"
       >
         <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${
+          className={`absolute top-px h-4 w-4 rounded-full bg-white shadow-sm transition-[left] ${
             visible ? "left-[1.125rem]" : "left-0.5"
           }`}
         />
       </span>
-      {t("Parcels")}
     </button>
   );
 }
@@ -190,7 +195,7 @@ export function ParcelClickSelector({
       const targetMatch = matches.sort(
         (a, b) => a.parcel.properties.area_sqm - b.parcel.properties.area_sqm
       )[0];
-      map.fitBounds(L.geoJSON(targetMatch.parcel).getBounds(), { padding: [70, 70], maxZoom: 19 });
+      fitSelectedParcel(map, L.geoJSON(targetMatch.parcel).getBounds());
       onSelect(selectionFromFeature(targetMatch.parcel, targetMatch.index));
     },
   });
@@ -314,35 +319,33 @@ export function ParcelDetails({
   const planningMarkings = selected.props.planning_markings ?? [];
 
   return (
-    <div className="absolute inset-x-3 top-3 z-[1100] rounded-lg border border-white/70 bg-white p-4 text-[var(--ui-text)] shadow-xl md:inset-x-auto md:right-4 md:top-4 md:w-72">
+    <div className="absolute inset-x-2 bottom-2 z-[1100] max-h-[min(42dvh,17rem)] overflow-y-auto overscroll-contain rounded-md border border-[var(--ui-border)] bg-white p-3 text-[var(--ui-text)] shadow-xl md:inset-x-auto md:right-4 md:bottom-auto md:top-4 md:max-h-[calc(100%-2rem)] md:w-72 md:p-4">
       <button
-        className="absolute right-3 top-3 rounded-full px-2 py-0.5 text-lg leading-none text-slate-400 hover:bg-slate-100 hover:text-[var(--ui-text)]"
+        className="absolute end-2 top-2 flex h-10 w-10 items-center justify-center rounded-md text-[var(--ui-text-secondary)] hover:bg-[var(--ui-primary-subtle)] hover:text-[var(--ui-text)]"
         onClick={onClose}
         aria-label={t("Close parcel details")}
       >
-        x
+        <X size={18} aria-hidden="true" />
       </button>
-      <div className="text-xs font-semibold uppercase tracking-wide text-[var(--ui-primary)]">{t("Parcel")}</div>
-      <div className="mt-1 pr-8 text-2xl font-bold" dir="ltr">
-        {selected.props.number ?? t("Unlabeled")}
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pe-10 md:block">
+        <div className="text-xs font-semibold uppercase text-[var(--ui-primary)]">{t("Parcel")}</div>
+        <div className="break-all text-lg font-bold md:mt-1 md:text-2xl" dir="ltr">
+          {selected.props.number ?? t("Unlabeled")}
+        </div>
       </div>
       {locality && <div className="mt-1 text-sm font-semibold text-[var(--ui-primary)]">
         {t("Locality")}: {locality} <span translate="no" className="text-xs font-normal text-slate-500">· Google Maps</span>
       </div>}
       {lookup?.key === lookupKey && !locality && <div className="mt-1 text-xs text-slate-500">{t("Area name unavailable")}</div>}
-      <div className="mt-3 text-sm">
-        {t("Area")}: <span className="font-semibold">{selected.props.area_sqm.toLocaleString()} m2</span>
+      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[var(--ui-border)] pt-2 text-sm md:mt-3 md:block md:border-0 md:pt-0">
+        <div>{t("Area")}: <span className="font-semibold">{selected.props.area_sqm.toLocaleString()} m2</span></div>
+        <div className="md:mt-1">{t("Area (donums)")}: <span className="font-semibold">{toDonums(selected.props.area_sqm).toLocaleString("en-US", { maximumFractionDigits: 4 })}</span></div>
+        <div className="md:mt-1">{t("Perimeter")}: <span className="font-semibold">{formatMeters(perimeterM)}</span></div>
       </div>
-      <div className="mt-1 text-sm">
-        {t("Area (donums)")}: <span className="font-semibold">{toDonums(selected.props.area_sqm).toLocaleString("en-US", { maximumFractionDigits: 4 })}</span>
-      </div>
-      <div className="mt-1 text-sm">
-        {t("Perimeter")}: <span className="font-semibold">{formatMeters(perimeterM)}</span>
-      </div>
-      <div className="mt-3 border-t border-slate-200 pt-3 text-sm">
+      <div className="mt-2 border-t border-[var(--ui-border)] pt-2 text-sm md:mt-3 md:pt-3">
         <div className="text-xs font-semibold text-slate-500">{t("Land-use markings")}</div>
         {planningMarkings.length === 0 && <div className="mt-1 text-slate-600">{t("No mapped land-use marking")}</div>}
-        {planningMarkings.map((marking) => <div key={marking.category} className="mt-2">
+        {planningMarkings.map((marking) => <div key={marking.category} className="mt-1.5 md:mt-2">
           <div className="font-semibold text-[var(--ui-text)]">{t(MARKING_LABELS[marking.category])}</div>
           <div className="mt-0.5 text-xs text-slate-600">
             {t("Approximate parcel coverage")}: {marking.coverage_pct.toLocaleString("en-US", { maximumFractionDigits: 1 })}%
@@ -366,7 +369,7 @@ export function ParcelDetails({
         href={`https://www.google.com/maps/dir/?api=1&destination=${selected.center.lat},${selected.center.lng}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 flex items-center justify-center rounded-md bg-[var(--ui-accent)] px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[var(--ui-accent)]"
+        className="mt-3 flex min-h-10 items-center justify-center rounded-md bg-[var(--ui-accent)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--ui-accent)] md:mt-4"
       >
         {t("Get Directions")}
       </a>

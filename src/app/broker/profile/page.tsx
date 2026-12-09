@@ -11,6 +11,8 @@ import { getBrokerPhotoId } from "@/lib/broker-profile-photo";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { getLocale } from "@/lib/locale-server";
 import { t } from "@/lib/locale";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { SignOutButton } from "@/components/sign-out-button";
 
 export default async function BrokerProfilePage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -25,16 +27,27 @@ export default async function BrokerProfilePage() {
     <main className="workspace-main">
       <div className="workspace-heading"><div>
         <Link href="/broker" className="workspace-kicker hover:underline">{t(locale, "Broker workspace")}</Link>
-        <h1 className="workspace-title">{t(locale, "Contact profile")}</h1>
+        <h1 className="workspace-title">{t(locale, "Account")}</h1>
       </div></div>
-      <p className="mt-2 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "ترث العقارات الجديدة بيانات التواصل هذه، ويمكن تعديلها لكل عقار." : "New listings inherit these contact details. Each listing can override them."}</p>
-      {access.state === "expired" && <p className="mt-4 text-sm text-[var(--ui-warning)]">{locale === "ar" ? "انتهى الاشتراك. تعديل الملف متوقف مؤقتاً." : "Your subscription has expired. Profile changes are paused."}</p>}
-      <BrokerProfilePhoto initialPhotoId={photoId} readOnly={access.state === "expired"} />
-      <BrokerProfileForm initial={profile} fallbackName={session.user.name} readOnly={access.state === "expired"} />
-      <section className="mt-12 border-t border-[var(--ui-border)] pt-6">
-        <h2 className="text-base font-semibold">{t(locale, "Password")}</h2>
-        <ChangePasswordForm />
-      </section>
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
+        <section className="min-w-0" aria-label={t(locale, "Contact profile")}>
+          {access.state === "expired" && <p className="mb-5 text-sm text-[var(--ui-warning)]">{locale === "ar" ? "انتهى الاشتراك. تعديل الملف متوقف مؤقتاً." : "Your subscription has expired. Profile changes are paused."}</p>}
+          <BrokerProfilePhoto initialPhotoId={photoId} readOnly={access.state === "expired"} framed={false}
+            accountIdentity={{ name: access.organizationName, email: session.user.email }} />
+          <section className="mt-6 border-y border-[var(--ui-border)] bg-white px-1 lg:hidden" aria-labelledby="account-settings-heading">
+            <h2 id="account-settings-heading" className="pt-4 text-base font-semibold">{t(locale, "Settings")}</h2>
+            <div className="flex min-h-16 items-center justify-between gap-4 border-b border-[var(--ui-border)]">
+              <span className="text-sm font-medium">{t(locale, "Language")}</span>
+              <LocaleSwitcher />
+            </div>
+            <div className="flex min-h-16 items-center"><SignOutButton showLabel /></div>
+          </section>
+          <BrokerProfileForm initial={profile} fallbackName={session.user.name} readOnly={access.state === "expired"} />
+        </section>
+        <section className="min-w-0 border-t border-[var(--ui-border)] pt-6 lg:justify-self-end lg:border-t-0 lg:pt-0" aria-label={t(locale, "Password")}>
+          <ChangePasswordForm />
+        </section>
+      </div>
     </main>
   </div>;
 }

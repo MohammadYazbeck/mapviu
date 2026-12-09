@@ -229,13 +229,15 @@ export function getListingForUser(userId: string, listingId: string): Listing | 
   return row ? { ...row, extras: row.extrasJson ? JSON.parse(row.extrasJson) as ListingExtras : {} } : undefined;
 }
 
-export function listListingsForUser(userId: string, query: string, status: ListingStatus | "all", page: number) {
+export function listListingsForUser(userId: string, query: string, status: ListingStatus | "all", page: number,
+  publication: "all" | "draft" | "published" = "all") {
   const organizationId = brokerOrganization(userId);
   const normalizedQuery = query.trim().slice(0, 100);
   const safePage = Number.isInteger(page) && page > 0 ? Math.min(page, 10_000) : 1;
   const pattern = `%${normalizedQuery.replace(/[\\%_]/g, "\\$&")}%`;
-  const where = "organization_id = ? AND title LIKE ? ESCAPE '\\'" + (status === "all" ? "" : " AND status = ?");
-  const params = status === "all" ? [organizationId, pattern] : [organizationId, pattern, status];
+  const where = "organization_id = ? AND title LIKE ? ESCAPE '\\'" +
+    (status === "all" ? "" : " AND status = ?") + (publication === "all" ? "" : " AND publication_state = ?");
+  const params = [organizationId, pattern, ...(status === "all" ? [] : [status]), ...(publication === "all" ? [] : [publication])];
   const count = (db.prepare(`SELECT count(*) AS count FROM listings WHERE ${where}`).get(...params) as { count: number }).count;
   const rows = db.prepare(`${listingSelect} WHERE ${where} ORDER BY created_at DESC, rowid DESC LIMIT 20 OFFSET ?`)
     .all(...params, (safePage - 1) * 20) as (Omit<Listing, "extras"> & { extrasJson: string | null })[];

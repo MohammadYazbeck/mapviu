@@ -79,14 +79,14 @@ export default async function BrokerPage() {
         <section className="workspace-section workspace-dashboard-metrics" aria-labelledby="portfolio-heading">
           <h2 id="portfolio-heading" className="sr-only">{t(locale, "Portfolio overview")}</h2>
           <WorkspaceMetrics locale={locale} items={[
-            { label: t(locale, "Total listings"), value: overview.total },
-            { label: t(locale, "Available"), value: overview.available, accent: "green" },
-            { label: t(locale, "Published"), value: overview.published, accent: "orange" },
-            { label: t(locale, "Drafts"), value: overview.drafts },
+            { label: t(locale, "Total listings"), value: overview.total, href: "/broker/listings" },
+            { label: t(locale, "Available"), value: overview.available, accent: "green", href: "/broker/listings?status=available" },
+            { label: t(locale, "Published"), value: overview.published, accent: "orange", href: "/broker/listings?publication=published" },
+            { label: t(locale, "Drafts"), value: overview.drafts, href: "/broker/listings?publication=draft" },
           ]} />
         </section>
         <div className="workspace-dashboard-grid">
-        <section className="workspace-section workspace-dashboard-panel" aria-labelledby="recent-listings-heading">
+        <section className="workspace-section workspace-dashboard-panel workspace-dashboard-recent" aria-labelledby="recent-listings-heading">
           <div className="workspace-section-head">
             <h2 id="recent-listings-heading" className="workspace-section-title">{t(locale, "Recent listings")}</h2>
             <Link href="/broker/listings" className="text-sm font-semibold text-[var(--ui-primary)] hover:underline">{t(locale, "View all listings")}</Link>
@@ -100,10 +100,12 @@ export default async function BrokerPage() {
                 hasPhoto={Boolean(listing.coverImageId)} dataVersion={listing.dataVersion}
                 readOnly={access.state !== "active"} />} />)}</ul>}
         </section>
-        {access.state === "active" && dashboard && (dashboard.needsPhotos.length > 0 || dashboard.expiringLinks.length > 0) &&
-          <section className="workspace-section workspace-dashboard-panel" aria-labelledby="attention-heading">
+        {access.state === "active" && dashboard &&
+          <section className="workspace-section workspace-dashboard-panel workspace-dashboard-attention" aria-labelledby="attention-heading">
             <div className="workspace-section-head"><h2 id="attention-heading" className="workspace-section-title">{t(locale, "Needs attention")}</h2>
-              <span className="ui-badge ui-badge--warning">{dashboard.needsPhotos.length + dashboard.expiringLinks.length}</span></div>
+              {(dashboard.needsPhotos.length + dashboard.expiringLinks.length) > 0 && <span className="ui-badge ui-badge--warning">{dashboard.needsPhotos.length + dashboard.expiringLinks.length}</span>}</div>
+            {(dashboard.needsPhotos.length + dashboard.expiringLinks.length) === 0 ?
+              <p className="workspace-empty">{t(locale, "All caught up.")}</p> :
             <ul className="divide-y divide-[var(--ui-border)] border-t border-[var(--ui-border)] bg-white">
               {dashboard.needsPhotos.map((item) => <li key={`photo:${item.id}`}>
                 <Link href={`/broker/listings/${item.id}#photos-heading`} className="block px-1 py-3 text-sm hover:bg-[var(--ui-page)]">
@@ -119,7 +121,7 @@ export default async function BrokerPage() {
                   </span>
                 </Link>
               </li>)}
-            </ul>
+            </ul>}
           </section>}
         </div>
         <section className="workspace-section" aria-labelledby="recent-orders-heading">
@@ -129,9 +131,12 @@ export default async function BrokerPage() {
           </div>
           {orders?.items.length ? <ul className="divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
             {orders.items.slice(0, 3).map((order) => <li key={order.id}>
-              <Link href={`/broker/orders/${order.id}`} className="flex min-w-0 items-center justify-between gap-3 px-3 py-3 hover:bg-[var(--ui-primary-subtle)]">
-                <span className="min-w-0 truncate text-sm font-semibold">{order.listingName}</span>
-                <span className="shrink-0 text-xs text-[var(--ui-text-secondary)]">{order.ownerName}</span>
+              <Link href={`/broker/orders/${order.id}`} className="block min-w-0 px-3 py-3 hover:bg-[var(--ui-primary-subtle)]">
+                <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="min-w-0 break-words text-sm font-semibold">{order.listingName}</span>
+                  <span className="text-xs text-[var(--ui-text-secondary)]">{order.ownerName}</span>
+                </span>
+                <span className="mt-1 block line-clamp-2 break-words text-xs text-[var(--ui-text-secondary)]">{order.requestText}</span>
               </Link>
             </li>)}
           </ul> : <p className="workspace-empty">{t(locale, "No orders found.")}</p>}

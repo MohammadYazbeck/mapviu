@@ -90,3 +90,17 @@ Keep the staging copy until the remote backup succeeds. Restore to an isolated
 directory and check the database integrity, an uploaded image, and a private
 document before considering backups operational. Do not copy the live SQLite
 file or its WAL files directly while the application is running.
+
+## Temporary VPS-only backups
+
+For private testing, `scripts/backup-local.sh` snapshots SQLite online and
+archives uploads daily under `/srv/backups/mapivu`. Each completed backup has
+`database.sqlite`, `uploads.tar.gz`, and `SHA256SUMS`. The job keeps 14 days
+of completed backups; the directory is root-only and is outside the app's bind
+mount. Install the systemd units from `deployment/` and run the service once
+to verify it before enabling the timer. Check `systemctl status
+mapivu-local-backup.timer` and `journalctl -u mapivu-local-backup.service`.
+
+This is not off-server protection. VPS loss, disk failure, or root compromise
+could destroy both the app and these copies. Add encrypted off-server backups
+and test a full restore before inviting external users.

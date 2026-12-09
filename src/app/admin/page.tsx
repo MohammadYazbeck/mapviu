@@ -1,12 +1,36 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getPlatformMetrics, isSuperAdmin, listOrganizations, listRecentAdminEvents } from "@/lib/admin-service";
-import { AdminOrganizations } from "@/components/admin-organizations";
 import { AdminHeader } from "@/components/admin-header";
 import { getLocale } from "@/lib/locale-server";
-import { t } from "@/lib/locale";
+import { t, type Locale } from "@/lib/locale";
 import { WorkspaceMetrics } from "@/components/workspace-metrics";
+import { AdminPendingActions } from "@/components/admin-pending-actions";
+
+type AdminEvent = ReturnType<typeof listRecentAdminEvents>[number];
+
+function decisionLabel(locale: Locale, event: AdminEvent, previousStatus?: string) {
+  switch (event.action) {
+    case "organization.active": return t(locale, previousStatus === "suspended" ? "Reinstated" : "Approved");
+    case "organization.banned": return t(locale, "Blocked");
+    case "organization.suspended": return t(locale, "Suspended");
+    case "organization.profile_updated": return t(locale, "Broker profile updated");
+    case "subscription.extended": return t(locale, "Subscription extended");
+    default: return t(locale, "Account updated");
+  }
+}
+
+function decisionTime(locale: Locale, createdAt: string) {
+  const date = new Date(createdAt.includes("T") ? createdAt : `${createdAt.replace(" ", "T")}Z`);
+  const iso = date.toISOString();
+  return {
+    iso,
+    label: locale === "ar" ? `${iso.slice(0, 10)} ${iso.slice(11, 16)}` :
+      new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", hour12: false, timeZone: "UTC" }).format(date),
+  };
+}
 
 export default async function AdminPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -32,15 +56,31 @@ export default async function AdminPage() {
         <p className="workspace-subtitle">{session.user.email}</p>
       </div></div>
       <WorkspaceMetrics locale={locale} items={[
-        { label: t(locale, "Pending"), value: counts.pending, accent: "orange" },
-        { label: t(locale, "Active"), value: counts.active, accent: "green" },
-        { label: t(locale, "Suspended"), value: counts.suspended },
+        { label: t(locale, "Pending"), value: counts.pending, accent: "orange", href: "/admin/brokers?status=pending" },
+        { label: t(locale, "Active"), value: counts.active, accent: "green", href: "/admin/brokers?status=active" },
+        { label: t(locale, "Suspended"), value: counts.suspended, href: "/admin/brokers?status=suspended" },
         { label: t(locale, "Platform listings"), value: Object.values(metrics.listings).reduce((sum, count) => sum + count, 0) },
       ]} />
 
       <section className="workspace-section" aria-labelledby="organizations-heading">
-        <h2 id="organizations-heading" className="workspace-section-title scroll-mt-20">{t(locale, "Broker organizations")}</h2>
-        <AdminOrganizations organizations={organizations} />
+        <h2 id="organizations-heading" className="workspace-section-title">{t(locale, counts.pending > 0 ? "Pending approvals" : "Broker organizations")}</h2>
+        {organizations.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{t(locale, "No brokers yet.")}</p> :
+          <ul className="mt-3 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
+            {(counts.pending > 0 ? organizations.filter((organization) => organization.status === "pending") : organizations).slice(0, 5)
+              .map((organization) => <li key={organization.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3 sm:justify-start sm:gap-5">
+                    <h3 className="min-w-0 break-words text-sm font-semibold">{organization.name}</h3>
+                    <Link href={`/admin/brokers/${organization.id}`} className="shrink-0 text-xs font-semibold text-[var(--ui-primary)] hover:underline">{t(locale, "View details")}</Link>
+                  </div>
+                  <p className="mt-1 break-words text-xs text-[var(--ui-text-secondary)]">{organization.ownerName}</p>
+                  <p className="mt-0.5 break-all text-xs text-[var(--ui-text-secondary)]"><bdi dir="ltr">{organization.ownerEmail}</bdi></p>
+                </div>
+                {organization.status === "pending" ?
+                  <div className="border-t border-[var(--ui-border)] pt-3 sm:border-0 sm:pt-0"><AdminPendingActions organizationId={organization.id} organizationName={organization.name} /></div> :
+                  <span className="text-xs font-medium text-[var(--ui-primary)]">{t(locale, organization.status[0].toUpperCase() + organization.status.slice(1))}</span>}
+              </li>)}
+          </ul>}
       </section>
 
       <div className="workspace-dashboard-grid">
@@ -56,14 +96,27 @@ export default async function AdminPage() {
 
       <section className="workspace-section" aria-labelledby="activity-heading">
         <h2 id="activity-heading" className="workspace-section-title scroll-mt-20">{t(locale, "Recent decisions")}</h2>
-        {events.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "لا توجد قرارات مسجلة بعد." : "No decisions recorded yet."}</p> :
+        {events.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{t(locale, "No decisions recorded yet.")}</p> :
           <ol className="mt-3 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
             {events.map((event) => {
-              const details = JSON.parse(event.detailsJson) as { previousStatus?: string; nextStatus?: string; reason?: string };
-              return <li key={event.id} className="px-4 py-3 text-sm">
-                <p className="font-medium">{event.organizationName ?? "Unknown organization"}: {details.previousStatus ?? "unknown"} to {details.nextStatus ?? event.action}</p>
-                {details.reason && <p className="mt-1 text-[var(--ui-text-secondary)]">{details.reason}</p>}
-                <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{event.actorEmail ?? "System"} | {event.createdAt} UTC</p>
+              const details = JSON.parse(event.detailsJson) as { previousStatus?: string; nextStatus?: string; reason?: string; months?: number };
+              const time = decisionTime(locale, event.createdAt);
+              const tone = event.action === "organization.active" ? "bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]"
+                : event.action === "organization.banned" ? "bg-red-50 text-red-700"
+                  : event.action === "organization.suspended" ? "bg-[var(--ui-accent-subtle)] text-[var(--ui-warning)]"
+                    : "bg-[var(--ui-page)] text-[var(--ui-text-secondary)]";
+              return <li key={event.id} className="min-w-0 px-4 py-3 text-sm">
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                  <span className={`self-start rounded px-2 py-1 text-xs font-semibold ${tone}`}>{decisionLabel(locale, event, details.previousStatus)}</span>
+                  <time dateTime={time.iso} dir="ltr" className="text-xs text-[var(--ui-text-secondary)]">{time.label} UTC</time>
+                </div>
+                {event.organizationId ? <Link href={`/admin/brokers/${event.organizationId}`} className="mt-2 block break-words font-semibold text-[var(--ui-text)] hover:text-[var(--ui-primary)] hover:underline">{event.organizationName ?? t(locale, "Unknown broker")}</Link> :
+                  <p className="mt-2 font-semibold">{event.organizationName ?? t(locale, "Unknown broker")}</p>}
+                {event.action === "subscription.extended" && details.months && <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">
+                  {t(locale, "Extended by")} {details.months} {t(locale, details.months === 1 ? "month" : "months")}
+                </p>}
+                {details.reason && <p className="mt-1 break-words text-xs text-[var(--ui-text-secondary)]">{t(locale, "Reason")}: {details.reason}</p>}
+                <p className="mt-1 break-all text-xs text-[var(--ui-text-secondary)]">{t(locale, "By")} <bdi dir="ltr">{event.actorEmail ?? t(locale, "System")}</bdi></p>
               </li>;
             })}
           </ol>}

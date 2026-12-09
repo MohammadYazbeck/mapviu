@@ -2,34 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Building2, ClipboardList, House, LayoutDashboard, Map as MapIcon, Plus, UserRound, UsersRound } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 
 export function MobileAppNav({ role, brokerAccess }: { role: "broker" | "admin"; brokerAccess?: "active" | "expired" | "other" }) {
   const pathname = usePathname();
   const { t } = useLocale();
   const items = role === "broker" ? [
-    { href: "/broker", label: "Home", active: pathname === "/broker" },
+    { href: "/broker", label: "Home", active: pathname === "/broker", icon: House },
     ...(brokerAccess === "active" || brokerAccess === "expired" ? [
-      { href: "/broker/listings", label: "Listings",
+      { href: "/broker/listings", label: "Listings", icon: Building2,
         active: pathname.startsWith("/broker/listings") && pathname !== "/broker/listings/new" },
     ] : []),
     ...(brokerAccess === "active" ? [
-      { href: "/broker/listings/new", label: "Add", active: pathname === "/broker/listings/new" },
+      { href: "/broker/listings/new", label: "Add", active: pathname === "/broker/listings/new", icon: Plus },
     ] : []),
     ...(brokerAccess === "active" || brokerAccess === "expired" ? [
-      { href: "/broker/orders", label: "Orders", active: pathname.startsWith("/broker/orders") },
+      { href: "/broker/orders", label: "Orders", active: pathname.startsWith("/broker/orders"), icon: ClipboardList },
     ] : []),
-    { href: "/", label: "Map", active: false },
     ...(brokerAccess === "active" || brokerAccess === "expired" ? [
-      { href: "/broker/profile", label: "Account", active: pathname === "/broker/profile" },
+      { href: "/broker/profile", label: "Account", active: pathname === "/broker/profile", icon: UserRound },
     ] : []),
   ] : [
-    { href: "/admin", label: "Home", active: pathname === "/admin" },
-    { href: "/admin#organizations-heading", label: "Brokers", active: pathname.startsWith("/admin/brokers") },
-    { href: "/admin#activity-heading", label: "Activity", active: false },
-    { href: "/", label: "Map", active: false },
+    { href: "/admin", label: "Overview", active: pathname === "/admin", icon: LayoutDashboard },
+    { href: "/admin/brokers", label: "Brokers", active: pathname.startsWith("/admin/brokers"), icon: UsersRound },
+    { href: "/", label: "Map", active: pathname === "/", icon: MapIcon },
   ];
+
+  if (role === "broker" && brokerAccess === "other") return null;
 
   return <nav aria-label={t("Mobile navigation")}
     className="mobile-app-nav fixed inset-x-0 bottom-0 z-50 border-t border-[var(--ui-border)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
@@ -37,10 +37,14 @@ export function MobileAppNav({ role, brokerAccess }: { role: "broker" | "admin";
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((item) => {
         const isAdd = item.href === "/broker/listings/new";
+        const Icon = item.icon;
         return <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
-          className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-1 text-center text-[11px] font-medium leading-tight transition-colors active:bg-[var(--ui-primary-subtle)] ${item.active ? "text-[var(--ui-primary-hover)]" : "text-[var(--ui-text-secondary)] hover:text-[var(--ui-primary)]"}`}>
+          className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-1 text-center font-medium leading-tight transition-colors active:bg-[var(--ui-primary-subtle)] ${role === "broker" ? "text-[10px]" : "text-[11px]"} ${item.active ? "text-[var(--ui-primary-hover)]" : "text-[var(--ui-text-secondary)] hover:text-[var(--ui-primary)]"}`}>
+          {!isAdd && <span className={`flex h-8 w-12 items-center justify-center rounded-md ${item.active ? "bg-[var(--ui-primary-subtle)]" : ""}`}>
+            <Icon size={20} strokeWidth={item.active ? 2.2 : 1.8} aria-hidden="true" />
+          </span>}
           {isAdd && <span className="flex size-8 items-center justify-center rounded-full bg-[var(--ui-primary)] text-white"><Plus size={19} aria-hidden="true" /></span>}
-          <span className={`break-words ${item.active && !isAdd ? "border-b-2 border-[var(--ui-primary)] pb-1" : ""}`}>{t(item.label)}</span>
+          <span className="break-words">{t(item.label)}</span>
         </Link>;
       })}
     </div>

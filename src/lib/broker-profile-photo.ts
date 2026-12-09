@@ -4,6 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { getBrokerAccess } from "@/lib/broker-access";
+import { getBrokerForAdmin } from "@/lib/admin-service";
 
 const photoDirectory = path.resolve(
   /* turbopackIgnore: true */ process.env.UPLOADS_PATH ?? path.join(/* turbopackIgnore: true */ process.cwd(), "data", "uploads"),
@@ -30,13 +31,63 @@ function currentPhoto(userId: string): { id: string; storageKey: string } | unde
     .get(userId) as { id: string; storageKey: string } | undefined;
 }
 
+type PhotoAccess = {
+  userId: string;
+  actorUserId: string;
+  organizationId: string;
+  verify: () => void;
+};
+
+function brokerPhotoAccess(userId: string): PhotoAccess {
+  const organizationId = brokerOrganization(userId, true);
+  return {
+    userId, actorUserId: userId, organizationId,
+    verify: () => {
+      if (brokerOrganization(userId, true) !== organizationId) throw new BrokerPhotoError("Broker organization changed.", 409);
+    },
+  };
+}
+
+function adminPhotoAccess(actorUserId: string, organizationId: string): PhotoAccess {
+  const broker = getBrokerForAdmin(actorUserId, organizationId);
+  if (broker.status !== "active" && broker.status !== "suspended") {
+    throw new BrokerPhotoError("Approve the broker before editing the profile photo.", 403);
+  }
+  return {
+    userId: broker.ownerUserId, actorUserId, organizationId,
+    verify: () => {
+      const current = getBrokerForAdmin(actorUserId, organizationId);
+      if (current.status !== "active" && current.status !== "suspended") {
+        throw new BrokerPhotoError("Approve the broker before editing the profile photo.", 403);
+      }
+      if (current.ownerUserId !== broker.ownerUserId) {
+        throw new BrokerPhotoError("Broker owner changed.", 409);
+      }
+    },
+  };
+}
+
 export function getBrokerPhotoId(userId: string): string | null {
   brokerOrganization(userId);
   return currentPhoto(userId)?.id ?? null;
 }
 
+export function getAdminBrokerPhotoId(actorUserId: string, organizationId: string): string | null {
+  const broker = getBrokerForAdmin(actorUserId, organizationId);
+  return currentPhoto(broker.ownerUserId)?.id ?? null;
+}
+
 export async function readBrokerPhoto(userId: string): Promise<Buffer> {
   brokerOrganization(userId);
+  return readPhoto(userId);
+}
+
+export async function readAdminBrokerPhoto(actorUserId: string, organizationId: string): Promise<Buffer> {
+  const broker = getBrokerForAdmin(actorUserId, organizationId);
+  return readPhoto(broker.ownerUserId);
+}
+
+async function readPhoto(userId: string): Promise<Buffer> {
   const photo = currentPhoto(userId);
   if (!photo) throw new BrokerPhotoError("Profile photo not found.", 404);
   try {
@@ -59,7 +110,14 @@ export async function readStoredBrokerPhoto(storageKey: string): Promise<Buffer 
 }
 
 export async function replaceBrokerPhoto(userId: string, file: File): Promise<{ id: string }> {
-  brokerOrganization(userId, true);
+  return replacePhoto(brokerPhotoAccess(userId), file);
+}
+
+export async function replaceAdminBrokerPhoto(actorUserId: string, organizationId: string, file: File): Promise<{ id: string }> {
+  return replacePhoto(adminPhotoAccess(actorUserId, organizationId), file);
+}
+
+async function replacePhoto(access: PhotoAccess, file: File): Promise<{ id: string }> {
   if (!allowedTypes.has(file.type) || file.size < 1 || file.size > maxInputBytes) {
     throw new BrokerPhotoError("Choose a JPEG, PNG, or WebP image up to 5 MB.", 400);
   }
@@ -84,18 +142,20 @@ export async function replaceBrokerPhoto(userId: string, file: File): Promise<{ 
   let previous: { id: string; storageKey: string } | undefined;
   try {
     db.exec("BEGIN IMMEDIATE");
-    const organizationId = brokerOrganization(userId, true);
-    previous = currentPhoto(userId);
+    access.verify();
+    previous = currentPhoto(access.userId);
     db.prepare(`
       INSERT INTO broker_profile_photos (user_id, image_id, storage_key)
       VALUES (?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET image_id = excluded.image_id, storage_key = excluded.storage_key,
         updated_at = CURRENT_TIMESTAMP
-    `).run(userId, id, storageKey);
+    `).run(access.userId, id, storageKey);
     db.prepare(`
       INSERT INTO audit_events (id, actor_user_id, organization_id, action, subject_type, subject_id, details_json)
-      VALUES (?, ?, ?, 'profile.photo_updated', 'user', ?, ?)
-    `).run(randomUUID(), userId, organizationId, userId, JSON.stringify({ previousImageId: previous?.id ?? null, imageId: id }));
+      VALUES (?, ?, ?, ?, 'user', ?, ?)
+    `).run(randomUUID(), access.actorUserId, access.organizationId,
+      access.actorUserId === access.userId ? "profile.photo_updated" : "profile.photo_admin_updated",
+      access.userId, JSON.stringify({ previousImageId: previous?.id ?? null, imageId: id }));
     db.exec("COMMIT");
   } catch (error) {
     if (db.isTransaction) db.exec("ROLLBACK");
@@ -107,17 +167,27 @@ export async function replaceBrokerPhoto(userId: string, file: File): Promise<{ 
 }
 
 export async function removeBrokerPhoto(userId: string): Promise<void> {
+  return removePhoto(brokerPhotoAccess(userId));
+}
+
+export async function removeAdminBrokerPhoto(actorUserId: string, organizationId: string): Promise<void> {
+  return removePhoto(adminPhotoAccess(actorUserId, organizationId));
+}
+
+async function removePhoto(access: PhotoAccess): Promise<void> {
   let previous: { id: string; storageKey: string } | undefined;
   db.exec("BEGIN IMMEDIATE");
   try {
-    const organizationId = brokerOrganization(userId, true);
-    previous = currentPhoto(userId);
+    access.verify();
+    previous = currentPhoto(access.userId);
     if (!previous) throw new BrokerPhotoError("Profile photo not found.", 404);
-    db.prepare("DELETE FROM broker_profile_photos WHERE user_id = ?").run(userId);
+    db.prepare("DELETE FROM broker_profile_photos WHERE user_id = ?").run(access.userId);
     db.prepare(`
       INSERT INTO audit_events (id, actor_user_id, organization_id, action, subject_type, subject_id, details_json)
-      VALUES (?, ?, ?, 'profile.photo_removed', 'user', ?, ?)
-    `).run(randomUUID(), userId, organizationId, userId, JSON.stringify({ imageId: previous.id }));
+      VALUES (?, ?, ?, ?, 'user', ?, ?)
+    `).run(randomUUID(), access.actorUserId, access.organizationId,
+      access.actorUserId === access.userId ? "profile.photo_removed" : "profile.photo_admin_removed",
+      access.userId, JSON.stringify({ imageId: previous.id }));
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

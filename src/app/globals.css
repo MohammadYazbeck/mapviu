@@ -114,6 +114,15 @@ textarea {
   color: var(--brand-navy) !important;
 }
 
+@media (max-width: 767px) {
+  .map-controls-lifted { --map-controls-lift: calc(min(42dvh, 17rem) + 1.25rem); }
+  .mapivu-map .leaflet-control-zoom {
+    border-radius: 8px;
+    overflow: hidden;
+    transform: translateY(calc(-1 * var(--map-controls-lift, 0px)));
+  }
+}
+
 .leaflet-control-attribution {
   border-top-left-radius: 6px;
   color: rgba(22, 35, 43, 0.72);
