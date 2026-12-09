@@ -154,6 +154,9 @@ try {
   await brokerPage.getByLabel("Password").fill(brokerPassword);
   await brokerPage.getByRole("button", { name: "Sign in" }).last().click();
   await brokerPage.waitForURL(`${origin}/broker`, { timeout: 15000 });
+  await brokerPage.goto(`${origin}/welcome`);
+  await brokerPage.getByRole("heading", { level: 1, name: "MAPIVU" }).waitFor();
+  await brokerPage.goto(`${origin}/broker`);
   await brokerPage.locator("header").getByRole("button", { name: "Language" }).waitFor({ state: "visible" });
   await brokerPage.locator("header").getByRole("button", { name: "Sign out" }).waitFor({ state: "visible" });
   await brokerPage.getByRole("link", { name: /Published/ }).first().waitFor();

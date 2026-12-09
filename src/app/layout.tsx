@@ -19,8 +19,8 @@ const arabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Mapivu Parcel Map",
-  description: "DXF-aligned parcel map viewer",
+  title: "MAPIVU | Real estate workspace for brokers",
+  description: "Organize property listings, client requests, parcel locations, and private sharing in one broker workspace.",
 };
 
 export default async function RootLayout({

@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useLocale } from "@/components/locale-provider";
 
-export function AuthForm() {
+export function AuthForm({ initialMode = "sign-in" }: { initialMode?: "sign-in" | "register" }) {
   const { t } = useLocale();
   const router = useRouter();
-  const [mode, setMode] = useState<"sign-in" | "register">("sign-in");
+  const [mode, setMode] = useState<"sign-in" | "register">(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

@@ -13,8 +13,8 @@ const browser = await chromium.launch({ executablePath: "C:/Program Files/Google
 try {
   const context = await browser.newContext();
   const signedOut = await context.request.get(origin, { maxRedirects: 0 });
-  assert.equal(signedOut.status(), 307);
-  assert.equal(signedOut.headers().location, "/sign-in");
+  assert.equal(signedOut.status(), 200);
+  assert.match(await signedOut.text(), /MAPIVU/);
   assert.equal((await context.request.get(`${origin}/data/parcels_wgs84.geojson`)).status(), 404);
   assert.equal((await context.request.get(`${origin}/api/map/data/parcels_wgs84.geojson`)).status(), 401);
   assert.equal((await context.request.get(`${origin}/api/map-tiles/14/9871/6642?session=invalid`)).status(), 401);
@@ -54,7 +54,7 @@ try {
   }
   await page.goto(origin);
   await page.getByText("Parcel Map").waitFor();
-  console.log("Map access verified: signed-out users blocked, signed-in broker loaded parcels.");
+  console.log("Map access verified: public landing, protected parcel data, signed-in broker map.");
   await context.close();
 } finally {
   await browser.close();
