@@ -26,7 +26,7 @@ try {
   await page.getByLabel("Governorate").fill("Damascus");
   await page.getByLabel("City or town").fill("Damascus");
   await page.getByLabel("Neighborhood").fill("Mazzeh");
-  await page.getByLabel("Description").fill("Listing with one private document.");
+  await page.getByLabel("Notes (optional)").fill("Listing with one private document.");
   await page.locator('input[name="contactName"]').fill("Test Broker");
   await page.getByLabel("Phone", { exact: true }).fill("+963000000000");
   await page.getByLabel("Document name").fill("Title deed");

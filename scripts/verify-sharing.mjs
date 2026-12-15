@@ -36,7 +36,7 @@ try {
   await page.getByLabel("Neighborhood").fill("Mazzeh");
   await page.getByRole("button", { name: "Add pin" }).click();
   await page.locator(".leaflet-container").click({ position: { x: 160, y: 130 } });
-  await page.getByLabel("Description").fill("Local browser verification property.");
+  await page.getByLabel("Notes (optional)").fill("Local browser verification property.");
   await page.locator('input[name="contactName"]').fill("Test Broker");
   await page.getByLabel("Phone", { exact: true }).fill("+963000000000");
   await page.getByRole("button", { name: "Create listing" }).click();

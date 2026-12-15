@@ -33,7 +33,7 @@ export type Selection = {
 
 export type ParcelStatus = "available" | "reserved" | "sold" | "needs_review";
 
-export type BaseMap = "esri" | "street" | "google";
+export type BaseMap = "street" | "google";
 
 export type OverlayTransform = {
   lat: number;

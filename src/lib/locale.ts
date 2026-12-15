@@ -1,6 +1,11 @@
 export type Locale = "ar" | "en";
 
 const arabic: Record<string, string> = {
+  "Add MAPIVU to Home Screen": "إضافة MAPIVU إلى الشاشة الرئيسية",
+  "Open MAPIVU directly from your home screen.": "افتح MAPIVU مباشرة من الشاشة الرئيسية.",
+  "Tap Share, then Add to Home Screen in your browser.": "اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية في المتصفح.",
+  "Open your browser menu and choose Install app or Add to Home screen.": "افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.",
+  "Install app": "تثبيت التطبيق", "Not now": "ليس الآن", "Done": "تم",
   "Broker profile": "ملف الوسيط",
   "Account name": "اسم الحساب",
   "Sign-in email": "البريد الإلكتروني لتسجيل الدخول",
@@ -81,6 +86,8 @@ const arabic: Record<string, string> = {
   "Photo upload": "رفع الصورة", "Photos added": "تمت إضافة الصور",
   "Filter listings": "تصفية العقارات",
   "Needs attention": "يحتاج إلى متابعة", "Link expires soon": "الرابط ينتهي قريبا",
+  "Items needing attention": "عناصر تحتاج إلى متابعة",
+  "Show more activity": "عرض المزيد من النشاط", "Show less activity": "عرض نشاط أقل",
   "Recent activity": "النشاط الأخير", "Listing created": "تم إنشاء العقار",
   "Listing updated": "تم تحديث العقار", "Listing published": "تم نشر العقار",
   "Listing status changed": "تغيرت حالة العقار", "Photo added": "أضيفت صورة",
@@ -133,6 +140,8 @@ const arabic: Record<string, string> = {
   "Additional details (optional)": "تفاصيل إضافية (اختيارية)", "Location in Syria": "الموقع في سوريا",
   "Governorate": "المحافظة", "City or town": "المدينة أو البلدة", "Neighborhood": "الحي",
   "Street (optional)": "الشارع (اختياري)", "Description": "الوصف", "Contact": "التواصل",
+  "Notes": "ملاحظات", "Notes (optional)": "ملاحظات (اختياري)",
+  "Visible to clients on shared links.": "تظهر هذه الملاحظات للعملاء في الروابط المشتركة.",
   "Name": "الاسم", "Phone": "الهاتف", "WhatsApp (optional)": "واتساب (اختياري)",
   "Email (optional)": "البريد الإلكتروني (اختياري)", "Saving...": "جارٍ الحفظ...",
   "Save changes": "حفظ التغييرات", "Create listing": "إنشاء العقار", "Publication": "النشر",
@@ -204,7 +213,51 @@ const arabic: Record<string, string> = {
   "Loading Google satellite...": "جارٍ تحميل صور Google الفضائية...",
 };
 
+const arabicOverrides: Record<string, string> = {
+  "Cover photo": "صورة الغلاف",
+  "No cover photo": "لا توجد صورة غلاف",
+  "Upload cover": "رفع صورة الغلاف",
+  "Change cover": "تغيير صورة الغلاف",
+  "Remove cover photo?": "إزالة صورة الغلاف؟",
+  "Cover photo updated": "تم تحديث صورة الغلاف",
+  "Cover photo removed": "تمت إزالة صورة الغلاف",
+  "Cover upload failed.": "تعذر رفع صورة الغلاف.",
+  "Could not remove cover photo.": "تعذر إزالة صورة الغلاف.",
+  "Choose a JPEG, PNG, or WebP cover image up to 8 MB.": "اختر صورة غلاف JPEG أو PNG أو WebP بحجم لا يتجاوز 8 ميغابايت.",
+  "Site plan": "مخطط",
+  "Nearby places": "أماكن قريبة",
+  "Property number": "رقم العقار",
+  "Parcel Map": "خريطة العقارات",
+  "Loading parcels...": "جارٍ تحميل العقارات...",
+  "Parcels": "العقارات",
+  "Show parcels": "إظهار العقارات",
+  "Hide parcels": "إخفاء العقارات",
+  "Parcel": "العقار",
+  "No parcel found with number": "لم يتم العثور على العقار رقم",
+  "parcels are numbered": "عقارات تحمل الرقم",
+  "Close parcel details": "إغلاق تفاصيل العقار",
+  "No mapped land-use marking": "لا توجد علامة استخدام أرض مرتبطة بهذا العقار",
+  "Approximate parcel coverage": "التغطية التقريبية للعقار",
+  "Overlay": "طبقة العقارات",
+};
+
+const englishTerminology: Record<string, string> = {
+  "Parcel Map": "Property map",
+  "Loading parcels...": "Loading properties...",
+  "Parcels": "Properties",
+  "Show parcels": "Show properties",
+  "Hide parcels": "Hide properties",
+  "Parcel": "Property",
+  "Parcel number": "Property number",
+  "No parcel found with number": "No property found with number",
+  "parcels are numbered": "properties have the number",
+  "Close parcel details": "Close property details",
+  "No mapped land-use marking": "No mapped land-use marking for this property",
+  "Approximate parcel coverage": "Approximate property coverage",
+  "Overlay": "Property layer",
+};
+
 export function t(locale: Locale, text: string): string {
-  return locale === "ar" ? arabic[text] ?? text : text;
+  return locale === "ar" ? arabicOverrides[text] ?? arabic[text] ?? text : englishTerminology[text] ?? text;
 }
 

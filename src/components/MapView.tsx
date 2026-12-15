@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MapContainer, ZoomControl } from "react-leaflet";
+import { MapContainer } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { FeatureCollection, Geometry } from "geojson";
@@ -11,13 +11,11 @@ import {
   CenterReticle,
   FitToBounds,
   FitToSiteButton,
-  FixedTransformController,
 } from "@/components/map/overlay-controls";
 import {
   ParcelClickSelector,
   ParcelDetails,
   ParcelLabels,
-  ParcelLegend,
   ParcelVisibilityToggle,
   SelectedParcelOutline,
   VisibleParcelLayer,
@@ -70,15 +68,13 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
   const [data, setData] = useState<FeatureCollection<Geometry, ParcelProps> | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [baseMap, setBaseMap] = useState<BaseMap>(DEFAULT_BASE_MAP);
-  const fallBackToEsri = useCallback(() => setBaseMap("esri"), []);
-  const [showParcels, setShowParcels] = useState(false);
+  const fallBackToStreet = useCallback(() => setBaseMap("street"), []);
+  const [showParcels, setShowParcels] = useState(true);
   const [overlayTransform, setOverlayTransform] = useState(initialOverlayTransform);
-  const [overlaySaveState, setOverlaySaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [initialBounds, setInitialBounds] = useState<L.LatLngBounds | null>(null);
 
   function selectParcel(selection: Selection | null) {
     setSelected(selection);
-    if (selection) setBaseMap("google");
   }
 
   useEffect(() => {
@@ -100,20 +96,6 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
     document.addEventListener("visibilitychange", onVisible);
     return () => { active = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [canManageOverlay]);
-
-  async function saveOverlay() {
-    setOverlaySaveState("saving");
-    try {
-      const response = await fetch("/api/map/overlay", {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(overlayTransform),
-      });
-      if (!response.ok) throw new Error("Overlay save failed.");
-      setOverlayTransform(await response.json() as OverlayTransform);
-      setOverlaySaveState("saved");
-    } catch {
-      setOverlaySaveState("error");
-    }
-  }
 
   useEffect(() => {
     Promise.all([
@@ -166,7 +148,7 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
   }
 
   return (
-    <div className={`mapivu-map relative h-full w-full overflow-hidden bg-[var(--ui-text)] ${activeSelection || canManageOverlay ? "map-controls-lifted" : ""}`} dir="ltr">
+    <div className="mapivu-map relative h-full w-full overflow-hidden bg-[var(--ui-text)]" dir="ltr">
       <MapContainer
         center={[33.51, 36.11]}
         zoom={14}
@@ -176,17 +158,13 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
         preferCanvas
         zoomControl={false}
       >
-        <ZoomControl position="bottomright" />
-        <BaseMapLayer baseMap={baseMap} onGoogleUnavailable={fallBackToEsri} />
-        <SearchControl data={transformedData} baseMap={baseMap} onSelect={selectParcel} onGooglePlaceSelected={() => setBaseMap("google")} />
+        <BaseMapLayer baseMap={baseMap} onGoogleUnavailable={fallBackToStreet} />
+        <SearchControl data={transformedData} baseMap={baseMap} selectedIndex={activeSelection?.index ?? null} onSelect={selectParcel} />
         <BaseMapControl value={baseMap} onChange={setBaseMap} />
-        <ParcelVisibilityToggle visible={showParcels} onChange={setShowParcels} />
-        <FitToBounds bounds={initialBounds} />
-        <FitToSiteButton bounds={transformedBounds} />
-        <CameraHud transform={overlayTransform} />
-        {canManageOverlay && <FixedTransformController transform={overlayTransform}
-          setTransform={(value) => { setOverlaySaveState("idle"); setOverlayTransform(value); }}
-          onSave={() => void saveOverlay()} saveState={overlaySaveState} mobileHidden={Boolean(activeSelection)} />}
+        {!activeSelection && <ParcelVisibilityToggle visible={showParcels} onChange={setShowParcels} />}
+        <FitToBounds bounds={transformedBounds} />
+        {!activeSelection && <FitToSiteButton bounds={transformedBounds} />}
+        {!activeSelection && <CameraHud transform={overlayTransform} />}
         <ParcelClickSelector data={transformedData} onSelect={selectParcel} />
         {showParcels && <ParcelLabels data={transformedData} />}
         <VisibleParcelLayer
@@ -199,7 +177,6 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
       </MapContainer>
 
       <CenterReticle />
-      {showParcels && <ParcelLegend count={transformedData.features.length} />}
       {activeSelection && <ParcelDetails selected={activeSelection} onClose={() => setSelected(null)} />}
     </div>
   );

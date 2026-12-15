@@ -26,7 +26,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <div className="mx-auto max-w-md px-4 pb-12 pt-10 sm:pt-16">
         <div className="rounded-md border border-[var(--ui-border)] bg-white px-5 py-7 sm:px-8 sm:py-9">
           <h1 className="text-2xl font-semibold">{t(locale, "Broker access")}</h1>
-          <AuthForm initialMode={mode === "register" ? "register" : "sign-in"} />
+          <AuthForm initialMode={mode === "register" ? "register" : "sign-in"} support={process.env.SUPPORT_WHATSAPP?.replace(/\D/g, "")} />
         </div>
       </div>
     </main>

@@ -10,7 +10,7 @@ export const DEFAULT_BASE_MAP: BaseMap = "google";
 function MapNotice({ message }: { message: string }) {
   const { t } = useLocale();
   return (
-    <div className="absolute left-1/2 top-24 z-[1000] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md border border-[var(--ui-accent)]/25 bg-white px-3 py-2 text-xs font-medium text-[var(--ui-text)] shadow-lg">
+    <div className="absolute left-1/2 top-44 z-[1000] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md border border-[var(--ui-accent)]/25 bg-white px-3 py-2 text-xs font-medium text-[var(--ui-text)] shadow-lg md:top-24">
       {t(message)}
     </div>
   );
@@ -143,16 +143,7 @@ export function BaseMapLayer({ baseMap, onGoogleUnavailable }: { baseMap: BaseMa
     return <GoogleSatelliteLayer onUnavailable={onGoogleUnavailable} />;
   }
 
-  return (
-    <TileLayer
-      attribution="Tiles &copy; Esri"
-      url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-      maxZoom={19}
-      keepBuffer={1}
-      updateWhenIdle
-      updateWhenZooming={false}
-    />
-  );
+  return null;
 }
 
 export function BaseMapControl({
@@ -164,7 +155,6 @@ export function BaseMapControl({
 }) {
   const { t } = useLocale();
   const options: { value: BaseMap; label: string }[] = [
-    { value: "esri", label: "Esri" },
     { value: "street", label: "Street" },
     { value: "google", label: "Google" },
   ];
@@ -172,13 +162,15 @@ export function BaseMapControl({
   return (
     <div
       data-map-ui="true"
-      className="absolute left-3 top-[4.25rem] z-[1000] flex overflow-hidden rounded-lg border border-white/70 bg-white/95 shadow-lg backdrop-blur md:left-5 md:rounded-full"
+      className="absolute left-3 top-[4.25rem] z-[1000] flex overflow-hidden rounded-lg border border-white/70 bg-white/95 shadow-lg backdrop-blur max-[300px]:top-[7rem] md:left-5 md:rounded-full"
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
     >
       {options.map((option) => (
         <button
           key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
           className={`px-3 py-1.5 text-xs font-semibold transition ${
             value === option.value ? "bg-[var(--ui-primary)] text-white" : "text-[var(--ui-text)] hover:bg-[var(--ui-primary)]/10"
           }`}

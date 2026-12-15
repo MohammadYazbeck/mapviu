@@ -43,10 +43,11 @@ try {
     const overflow = await publicPage.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(overflow <= 1, `Shared page overflows by ${overflow}px at ${width}px`);
     if (width < 640) {
-      const actionBar = publicPage.locator("main > div.fixed");
+      const actionBar = publicPage.locator(".shared-contact-panel");
       assert.ok(await actionBar.isVisible(), `Mobile contact action missing at ${width}px`);
       const box = await actionBar.boundingBox();
-      assert.ok(box && Math.abs(box.y + box.height - 844) <= 1, `Mobile contact action not pinned at ${width}px`);
+      const gallery = await publicPage.locator(".shared-gallery").boundingBox();
+      assert.ok(box && gallery && box.y + box.height <= gallery.y, `Contact must precede gallery at ${width}px`);
     }
     if (width === 390) await publicPage.screenshot({ path: "data/app-shared-mobile.png" });
     if (width === 320 || width === 390 || width === 1280) {
@@ -58,7 +59,7 @@ try {
     })).violations.map((violation) => violation.id));
     assert.deepEqual(violations, [], `Accessibility violations at ${width}px`);
     await publicPage.getByRole("button", { name: "Open photo gallery" }).click();
-    assert.ok(await publicPage.locator("dialog").evaluate((dialog) => dialog.open));
+    assert.ok(await publicPage.locator(".shared-gallery dialog").evaluate((dialog) => dialog.open));
     if (width === 390) {
       const openViolations = await publicPage.evaluate(async () => (await window.axe.run(document, {
         runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },

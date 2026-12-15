@@ -62,7 +62,7 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
           <dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, field.label)}</dt><dd>{value === true ? t(locale, "Yes") : value}</dd>
         </div>;
       })}
-      <div className="sm:col-span-2"><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Description")}</dt><dd className="whitespace-pre-wrap">{listing.description}</dd></div>
+      {listing.description.trim() && <div className="sm:col-span-2"><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Notes")}</dt><dd className="whitespace-pre-wrap">{listing.description}</dd></div>}
     </dl>
     </main>
   </div>;

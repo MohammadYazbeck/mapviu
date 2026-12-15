@@ -11,13 +11,14 @@ process.env.DATABASE_PATH = path.join(tmpdir(), `mapviu-profile-photo-${testId}.
 process.env.UPLOADS_PATH = path.join(tmpdir(), `mapviu-profile-photo-${testId}`);
 
 const { db } = await import("../src/lib/db");
-const { BrokerPhotoError, getAdminBrokerPhotoId, getBrokerPhotoId, readAdminBrokerPhoto, readBrokerPhoto,
-  removeAdminBrokerPhoto, removeBrokerPhoto, replaceAdminBrokerPhoto, replaceBrokerPhoto } =
+const { BrokerPhotoError, getAdminBrokerPhotoId, getBrokerPhotoId, getBrokerCoverPhotoId,
+  readAdminBrokerPhoto, readBrokerPhoto, readBrokerCoverPhoto, removeAdminBrokerPhoto, removeBrokerPhoto,
+  removeBrokerCoverPhoto, replaceAdminBrokerPhoto, replaceBrokerPhoto, replaceBrokerCoverPhoto } =
   await import("../src/lib/broker-profile-photo");
 const { AdminActionError } = await import("../src/lib/admin-service");
 
-db.exec("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL)");
-for (const name of ["001_foundation.sql", "007_broker_profile.sql", "012_broker_profile_photo.sql"]) {
+db.exec("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, loginPhone TEXT)");
+for (const name of ["001_foundation.sql", "007_broker_profile.sql", "012_broker_profile_photo.sql", "016_broker_cover_photo.sql"]) {
   db.exec(readFileSync(path.join(process.cwd(), "migrations", name), "utf8"));
 }
 for (const id of ["broker", "other", "admin"]) {
@@ -47,6 +48,8 @@ test("replacing a broker photo deletes the old file and keeps it private", async
   assert.equal(existsSync(firstPath), false);
   assert.ok(existsSync(secondPath));
   assert.equal(getBrokerPhotoId("broker"), second.id);
+  assert.equal((db.prepare("SELECT count(*) AS count FROM broker_profile_photos WHERE user_id = 'broker' AND image_id = ?")
+    .get(first.id) as { count: number }).count, 0);
   await assert.rejects(() => readBrokerPhoto("other"),
     (error) => error instanceof BrokerPhotoError && error.status === 403);
   await assert.rejects(() => replaceBrokerPhoto("broker", new File(["bad"], "bad.png", { type: "image/png" })),
@@ -59,14 +62,46 @@ test("replacing a broker photo deletes the old file and keeps it private", async
   assert.equal(existsSync(secondPath), false);
 });
 
+test("cover photo replacement removes the old record and file", async () => {
+  assert.equal(getBrokerCoverPhotoId("broker"), null);
+  const first = await replaceBrokerCoverPhoto("broker", await photo("#30776d"));
+  const firstPath = path.join(process.env.UPLOADS_PATH!, "covers", `${first.id}.webp`);
+  assert.ok(existsSync(firstPath));
+  assert.equal(getBrokerCoverPhotoId("broker"), first.id);
+  assert.equal((await sharp(await readBrokerCoverPhoto("broker")).metadata()).format, "webp");
+
+  const second = await replaceBrokerCoverPhoto("broker", await photo("#ff5b04"));
+  const secondPath = path.join(process.env.UPLOADS_PATH!, "covers", `${second.id}.webp`);
+  assert.equal(existsSync(firstPath), false);
+  assert.ok(existsSync(secondPath));
+  assert.equal(getBrokerCoverPhotoId("broker"), second.id);
+  assert.equal((db.prepare("SELECT count(*) AS count FROM broker_cover_photos WHERE user_id = 'broker' AND image_id = ?")
+    .get(first.id) as { count: number }).count, 0);
+  await assert.rejects(() => readBrokerCoverPhoto("other"),
+    (error) => error instanceof BrokerPhotoError && error.status === 403);
+  await assert.rejects(() => replaceBrokerCoverPhoto("broker", new File(["bad"], "bad.png", { type: "image/png" })),
+    (error) => error instanceof BrokerPhotoError && error.status === 400);
+
+  await removeBrokerCoverPhoto("broker");
+  assert.equal(getBrokerCoverPhotoId("broker"), null);
+  assert.equal(existsSync(secondPath), false);
+});
+
 test("expired brokers can view but cannot change their profile photo", async () => {
   const image = await replaceBrokerPhoto("broker", await photo("#16232b"));
+  const cover = await replaceBrokerCoverPhoto("broker", await photo("#30776d"));
   db.prepare("UPDATE subscriptions SET ends_at = ? WHERE id = 'sub'").run(new Date(Date.now() - 1000).toISOString());
   assert.equal(getBrokerPhotoId("broker"), image.id);
   assert.ok((await readBrokerPhoto("broker")).length > 0);
   await assert.rejects(async () => replaceBrokerPhoto("broker", await photo("#30776d")),
     (error) => error instanceof BrokerPhotoError && error.status === 403);
   await assert.rejects(() => removeBrokerPhoto("broker"),
+    (error) => error instanceof BrokerPhotoError && error.status === 403);
+  assert.equal(getBrokerCoverPhotoId("broker"), cover.id);
+  assert.ok((await readBrokerCoverPhoto("broker")).length > 0);
+  await assert.rejects(async () => replaceBrokerCoverPhoto("broker", await photo("#ff5b04")),
+    (error) => error instanceof BrokerPhotoError && error.status === 403);
+  await assert.rejects(() => removeBrokerCoverPhoto("broker"),
     (error) => error instanceof BrokerPhotoError && error.status === 403);
 });
 

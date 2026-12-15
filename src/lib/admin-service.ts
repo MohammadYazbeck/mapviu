@@ -24,7 +24,7 @@ export function listOrganizations(actorUserId: string) {
   if (!isSuperAdmin(actorUserId)) throw new AdminActionError("Admin access required.", 403);
   const rows = db.prepare(`
     SELECT o.id, o.name, o.status, o.created_at AS createdAt,
-      u.name AS ownerName, u.email AS ownerEmail,
+      u.name AS ownerName, u.email AS ownerEmail, u.loginPhone,
       (SELECT count(*) FROM listings l WHERE l.organization_id = o.id) AS listingCount,
       (SELECT max(s.ends_at) FROM subscriptions s WHERE s.organization_id = o.id AND s.status = 'active') AS subscriptionEndsAt
     FROM broker_organizations o
@@ -39,6 +39,7 @@ export function listOrganizations(actorUserId: string) {
     createdAt: string;
     ownerName: string;
     ownerEmail: string;
+    loginPhone: string | null;
     listingCount: number;
     subscriptionEndsAt: string | null;
   }[];
@@ -54,6 +55,7 @@ export type AdminBrokerProfile = {
   ownerUserId: string;
   ownerName: string;
   ownerEmail: string;
+  loginPhone: string | null;
   contactName: string;
   contactPhone: string;
   contactWhatsapp: string;
@@ -64,7 +66,7 @@ export function getBrokerForAdmin(actorUserId: string, organizationId: string): 
   if (!isSuperAdmin(actorUserId)) throw new AdminActionError("Admin access required.", 403);
   const row = db.prepare(`
     SELECT o.id, o.name AS organizationName, o.status,
-      u.id AS ownerUserId, u.name AS ownerName, u.email AS ownerEmail,
+      u.id AS ownerUserId, u.name AS ownerName, u.email AS ownerEmail, u.loginPhone,
       p.contact_name AS contactName, p.contact_phone AS contactPhone,
       p.contact_whatsapp AS contactWhatsapp, p.contact_email AS contactEmail
     FROM broker_organizations o

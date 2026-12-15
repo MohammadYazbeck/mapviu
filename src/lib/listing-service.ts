@@ -170,7 +170,7 @@ export function parseListingInput(value: unknown): ListingInput {
   }
   return {
     title: stringField(data.title, "Title", 120, 3),
-    description: stringField(data.description, "Description", 5000, 10),
+    description: stringField(data.description ?? "", "Notes", 5000),
     offerType,
     propertyType,
     salePrice,

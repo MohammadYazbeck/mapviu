@@ -13,6 +13,7 @@ type Organization = {
   createdAt: string;
   ownerName: string;
   ownerEmail: string;
+  loginPhone: string | null;
   listingCount: number;
   subscriptionEndsAt: string | null;
   subscriptionExpired: boolean;
@@ -28,7 +29,7 @@ export function AdminOrganizations({ organizations, initialFilter = "all" }: { o
   const normalizedQuery = query.trim().toLocaleLowerCase(locale);
   const visible = organizations.filter((organization) =>
     (filter === "all" || organization.status === filter) &&
-    (!normalizedQuery || [organization.name, organization.ownerName, organization.ownerEmail]
+    (!normalizedQuery || [organization.name, organization.ownerName, organization.ownerEmail, organization.loginPhone ?? ""]
       .some((value) => value.toLocaleLowerCase(locale).includes(normalizedQuery))));
 
   return <>
@@ -54,7 +55,7 @@ export function AdminOrganizations({ organizations, initialFilter = "all" }: { o
                   {t(organization.status[0].toUpperCase() + organization.status.slice(1))}
                 </span>
               </div>
-              <p className="mt-1 break-words text-sm text-[var(--ui-text-secondary)]">{organization.ownerName} | <span className="break-all">{organization.ownerEmail}</span></p>
+              <p className="mt-1 break-words text-sm text-[var(--ui-text-secondary)]">{organization.ownerName} | <bdi dir="ltr">{organization.loginPhone || organization.ownerEmail}</bdi></p>
               <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "تاريخ الطلب" : "Requested"} {organization.createdAt} UTC | {organization.listingCount} {t("Listings")}</p>
               <Link href={`/admin/brokers/${organization.id}`} className="mt-2 inline-block text-sm font-medium text-[var(--ui-primary)] hover:underline">{t("Manage broker")}</Link>
               {organization.subscriptionEndsAt && <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">

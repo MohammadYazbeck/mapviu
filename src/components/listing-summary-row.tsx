@@ -35,26 +35,28 @@ function money(value: number, currency: string | null, locale: Locale) {
   return `${value.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${currency ?? ""}`.trim();
 }
 
-function prices(listing: ListingSummaryData, locale: Locale) {
+function prices(listing: ListingSummaryData, locale: Locale, numberLocale: Locale = locale) {
   if (listing.dataVersion === 0) {
-    return listing.priceAmount === null ? [] : [{ label: null, amount: money(listing.priceAmount, listing.currency, locale), term: null }];
+    return listing.priceAmount === null ? [] : [{ label: null, amount: money(listing.priceAmount, listing.currency, numberLocale), term: null }];
   }
   return [
     listing.offerType !== "rent" && listing.salePrice !== null
-      ? { label: t(locale, listing.offerType === "share" ? "Share" : "Sale"), amount: money(listing.salePrice, listing.saleCurrency, locale), term: null } : null,
+      ? { label: t(locale, listing.offerType === "share" ? "Share" : "Sale"), amount: money(listing.salePrice, listing.saleCurrency, numberLocale), term: null } : null,
     (listing.offerType === "rent" || listing.offerType === "both") && listing.rentPrice !== null
-      ? { label: t(locale, "Rent"), amount: money(listing.rentPrice, listing.rentCurrency, locale),
-        term: `${(listing.rentTermMonths ?? 1).toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${t(locale, "months")}` } : null,
+      ? { label: t(locale, "Rent"), amount: money(listing.rentPrice, listing.rentCurrency, numberLocale),
+        term: `${(listing.rentTermMonths ?? 1).toLocaleString(numberLocale === "ar" ? "ar-SY" : "en-US")} ${t(locale, "months")}` } : null,
   ].filter((value): value is { label: string; amount: string; term: string | null } => value !== null);
 }
 
-export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLevel = 2, action }: {
+export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLevel = 2, action, dashboard = false, featured = false }: {
   listing: ListingSummaryData;
   href: string;
   imageSrc: string | null;
   locale: Locale;
   headingLevel?: 2 | 3;
   action?: ReactNode;
+  dashboard?: boolean;
+  featured?: boolean;
 }) {
   const status = t(locale, listing.status[0].toUpperCase() + listing.status.slice(1));
   const publication = t(locale, listing.publicationState[0].toUpperCase() + listing.publicationState.slice(1));
@@ -63,8 +65,37 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
     listing.bedrooms !== null ? `${listing.bedrooms} ${t(locale, "Bedrooms")}` : null,
     listing.bathrooms !== null ? `${listing.bathrooms} ${t(locale, "Bathrooms")}` : null,
   ].filter(Boolean);
-  const priceLines = prices(listing, locale);
+  const priceLines = prices(listing, locale, dashboard ? "en" : locale);
   const titleClass = "line-clamp-2 break-words text-sm font-semibold leading-5 text-[var(--ui-text)] group-hover:text-[var(--ui-primary-hover)] sm:text-base";
+
+  if (dashboard) return <li className={featured ? "dashboard-property-card dashboard-property-card--featured" : "dashboard-property-card"}>
+    <Link href={href} className="dashboard-property-link group">
+      <div className="dashboard-property-image relative overflow-hidden bg-[var(--ui-page)]">
+        {imageSrc ? <Image src={imageSrc} alt="" fill unoptimized sizes="(max-width: 639px) 320px, 360px" className="object-cover" /> :
+          <span className="flex h-full items-center justify-center px-2 text-center text-xs text-[var(--ui-text-secondary)]">{t(locale, "No photo")}</span>}
+        <span className="dashboard-property-image-status">{status}</span>
+      </div>
+      <div className="dashboard-property-body">
+        <div className="dashboard-property-heading">
+          {headingLevel === 3 ? <h3 className="dashboard-property-title"><bdi>{listing.title}</bdi></h3> : <h2 className="dashboard-property-title"><bdi>{listing.title}</bdi></h2>}
+          {listing.locationText && <p className="dashboard-property-location"><bdi>{listing.locationText}</bdi></p>}
+        </div>
+        <div className="dashboard-property-prices">
+          {priceLines.length > 0 ? priceLines.map((line, index) => <div key={`${line.label}:${line.amount}`} className={index === 0 ? "dashboard-property-price dashboard-property-price--primary" : "dashboard-property-price dashboard-property-price--secondary"}>
+            <span className="dashboard-property-price-label">{line.label ?? t(locale, "Price")}</span>
+            <bdi dir="ltr" className="dashboard-property-price-amount">{line.amount}</bdi>
+            {line.term && <span className="dashboard-property-price-term"><bdi>{line.term}</bdi></span>}
+          </div>) : <p className="dashboard-property-price-amount">{t(locale, "On request")}</p>}
+        </div>
+        <div className="dashboard-property-facts">
+          <span>{t(locale, propertyLabels[listing.propertyType] ?? "Other")}</span>
+          {facts.map((fact) => <span key={fact}>{fact}</span>)}
+          <span className={listing.publicationState === "draft" ? "dashboard-property-state--draft" : undefined}>{publication}</span>
+        </div>
+      </div>
+    </Link>
+    {action && <div className="dashboard-property-action">{action}</div>}
+  </li>;
 
   return <li className="border-b border-[var(--ui-border)] last:border-b-0">
     <Link href={href} className="group grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-2 px-3 py-3 transition-colors hover:bg-[var(--ui-page)] active:bg-[var(--ui-primary-subtle)] sm:grid-cols-[120px_minmax(0,1fr)_minmax(135px,auto)] sm:gap-x-4 sm:px-4">

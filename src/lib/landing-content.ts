@@ -11,7 +11,7 @@ export const landingContent = {
     },
     highlights: [
       { title: "Listings in order", description: "Sales, rentals, and shared ownership in one workspace." },
-      { title: "Location with context", description: "Add a pin and connect a listing to a mapped parcel when relevant." },
+      { title: "Location with context", description: "Add a pin and connect a listing to a mapped property boundary when relevant." },
       { title: "Sharing on your terms", description: "Send a property link that expires when you choose." },
     ],
     platform: {
@@ -22,7 +22,7 @@ export const landingContent = {
         { title: "A complete property record", description: "Keep photos, pricing, area, availability, owner details, and publication status together." },
         { title: "Private documents stay private", description: "Store property PDFs and images for your own reference without adding them to client links." },
         { title: "Requests worth remembering", description: "Record client requirements and follow up from the same broker workspace." },
-        { title: "Parcels when they matter", description: "Use the map to locate a property and attach its land parcel when a match is available." },
+        { title: "Mapped boundaries when they matter", description: "Use the map to locate a property and attach its mapped boundary when a match is available." },
       ],
     },
     sharing: {
@@ -37,7 +37,7 @@ export const landingContent = {
       title: "A straightforward path from account to client link.",
       steps: [
         { number: "01", title: "Create your account", description: "Register as a broker. An administrator reviews and approves access." },
-        { number: "02", title: "Organize your listings", description: "Add property details and photos, then place a pin or attach a parcel if useful." },
+        { number: "02", title: "Organize your listings", description: "Add property details and photos, then place a pin or attach a mapped boundary if useful." },
         { number: "03", title: "Share deliberately", description: "Create a time-limited link for one property and keep internal files private." },
       ],
     },
@@ -54,7 +54,7 @@ export const landingContent = {
     },
     highlights: [
       { title: "عقارات منظّمة", description: "البيع والإيجار والحصص العقارية ضمن مساحة عمل واحدة." },
-      { title: "موقع بسياق أوضح", description: "ضع دبوساً للعقار واربطه بالمقسم المرسوم عند توفره." },
+      { title: "موقع بسياق أوضح", description: "ضع دبوساً للعقار واربطه بحدوده المرسومة عند توفرها." },
       { title: "مشاركة بشروطك", description: "أرسل رابطاً لعقار محدد تنتهي صلاحيته في الوقت الذي تختاره." },
     ],
     platform: {
@@ -65,7 +65,7 @@ export const landingContent = {
         { title: "ملف متكامل للعقار", description: "احتفظ بالصور والأسعار والمساحة والحالة وبيانات المالك وحالة النشر معاً." },
         { title: "مستنداتك تبقى خاصة", description: "احفظ ملفات PDF والصور المرتبطة بالعقار دون إظهارها في روابط العملاء." },
         { title: "طلبات لا تُنسى", description: "سجّل متطلبات العملاء وتابعها من مساحة عمل الوسيط نفسها." },
-        { title: "المقاسم عند الحاجة", description: "حدّد موقع العقار على الخريطة واربطه بمقسم الأرض عند توفر تطابق مناسب." },
+        { title: "حدود العقارات عند الحاجة", description: "حدّد موقع العقار على الخريطة واربطه بحدوده المرسومة عند توفر تطابق مناسب." },
       ],
     },
     sharing: {
@@ -80,7 +80,7 @@ export const landingContent = {
       title: "من إنشاء الحساب إلى مشاركة العقار بخطوات واضحة.",
       steps: [
         { number: "01", title: "أنشئ حسابك", description: "سجّل كوسيط عقاري، ثم ينتظر الحساب مراجعة الإدارة وموافقتها." },
-        { number: "02", title: "نظّم عقاراتك", description: "أضف التفاصيل والصور، ثم حدّد الموقع واربط المقسم إذا كان ذلك مفيداً." },
+        { number: "02", title: "نظّم عقاراتك", description: "أضف التفاصيل والصور، ثم حدّد الموقع واربط حدود العقار إذا كان ذلك مفيداً." },
         { number: "03", title: "شارك بوضوح", description: "أنشئ رابطاً مؤقتاً لعقار محدد، مع بقاء الملفات الداخلية خاصة." },
       ],
     },

@@ -46,7 +46,7 @@ export function AdminBrokerProfileForm({ broker }: { broker: AdminBrokerProfile 
     </label>
     <div className="text-sm font-medium sm:col-span-2">
       <span>{t("Sign-in email")}</span>
-      <p dir="ltr" className="mt-1.5 break-all text-sm font-normal text-[var(--ui-text-secondary)]">{broker.ownerEmail}</p>
+      <p dir="ltr" className="mt-1.5 break-all text-sm font-normal text-[var(--ui-text-secondary)]">{broker.ownerEmail.endsWith("@phone.invalid") ? "-" : broker.ownerEmail}</p>
     </div>
     <label className="text-sm font-medium">{t("Contact name")}
       <input name="contactName" maxLength={120} defaultValue={broker.contactName} className={inputClass} />

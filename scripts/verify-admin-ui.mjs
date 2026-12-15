@@ -97,13 +97,11 @@ try {
     return menu.contains(topElement);
   }), true);
   await page.keyboard.press("Escape");
-  await page.getByText("Overlay controller").waitFor();
+  assert.equal(await page.getByText("Overlay controller").count(), 0);
   const savedOverlay = await (await context.request.get(`${origin}/api/map/overlay`)).json();
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await page.getByRole("status").filter({ hasText: "Changes saved" }).waitFor();
   assert.deepEqual(await (await context.request.get(`${origin}/api/map/overlay`)).json(), savedOverlay);
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.getByText("Overlay controller").waitFor();
+  assert.equal(await page.getByText("Overlay controller").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
   await page.screenshot({ path: ".superdesign/tmp/admin-map-mobile.png", caret: "initial" });
 
@@ -168,36 +166,34 @@ try {
   assert.deepEqual(await (await brokerContext.request.get(`${origin}/api/map/overlay`)).json(), savedOverlay);
   assert.equal((await brokerContext.request.put(`${origin}/api/map/overlay`, { data: savedOverlay })).status(), 403);
   await brokerPage.setViewportSize({ width: 320, height: 700 });
-  await brokerPage.getByRole("searchbox", { name: "Parcel number" }).fill("70/2");
+  await brokerPage.getByRole("button", { name: "Site plan" }).click();
+  await brokerPage.getByRole("searchbox", { name: "Property number" }).fill("70/2");
   await brokerPage.getByRole("button", { name: "Search", exact: true }).click();
-  await brokerPage.getByRole("button", { name: "Close parcel details" }).waitFor();
+  await brokerPage.getByRole("button", { name: "Close property details" }).waitFor();
   await brokerPage.waitForTimeout(350);
-  const parcelPanel = brokerPage.getByRole("button", { name: "Close parcel details" }).locator("..");
+  const parcelPanel = brokerPage.getByRole("button", { name: "Close property details" }).locator("..");
   const panelBox = await parcelPanel.boundingBox();
   assert.ok(panelBox && panelBox.height <= 273 && panelBox.y > 400);
-  const fitMapBox = await brokerPage.getByRole("button", { name: "See whole map" }).boundingBox();
-  const zoomBox = await brokerPage.locator(".leaflet-control-zoom").boundingBox();
-  assert.ok(fitMapBox && zoomBox && Math.abs(fitMapBox.width - zoomBox.width) <= 2);
-  assert.ok(fitMapBox.y + fitMapBox.height <= zoomBox.y && zoomBox.y + zoomBox.height < panelBox.y,
-    JSON.stringify({ fitMapBox, zoomBox, panelBox }));
-  const parcelToggleBox = await brokerPage.getByRole("button", { name: "Show parcels" }).boundingBox();
-  assert.ok(parcelToggleBox && parcelToggleBox.x <= 20 && parcelToggleBox.y + parcelToggleBox.height < panelBox.y);
+  assert.equal(await brokerPage.getByRole("button", { name: "See whole map" }).count(), 0);
+  assert.equal(await brokerPage.locator(".leaflet-control-zoom").count(), 0);
+  assert.equal(await brokerPage.getByRole("button", { name: "Show properties" }).count(), 0);
   assert.equal(await brokerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
   await brokerPage.screenshot({ path: ".superdesign/tmp/broker-map-selected-mobile.png", caret: "initial" });
-  await brokerPage.getByRole("button", { name: "Show parcels" }).click();
-  assert.equal(await brokerPage.getByRole("button", { name: "Hide parcels" }).getAttribute("aria-pressed"), "true");
+  await brokerPage.getByRole("button", { name: "Close property details" }).click();
+  await brokerPage.getByRole("button", { name: "Show properties" }).click();
+  assert.equal(await brokerPage.getByRole("button", { name: "Hide properties" }).getAttribute("aria-pressed"), "true");
   await brokerPage.waitForFunction(() => {
-    const track = document.querySelector("button[aria-label='Hide parcels'] span[aria-hidden='true']");
+    const track = document.querySelector("button[aria-label='Hide properties'] span[aria-hidden='true']");
     return track && track.firstElementChild.getBoundingClientRect().left - track.getBoundingClientRect().left > 10;
   });
-  const activeSwitch = await brokerPage.getByRole("button", { name: "Hide parcels" }).locator("span[aria-hidden='true']").evaluate((track) => ({
+  const activeSwitch = await brokerPage.getByRole("button", { name: "Hide properties" }).locator("span[aria-hidden='true']").evaluate((track) => ({
     background: getComputedStyle(track).backgroundColor,
     thumbLeft: (track.firstElementChild).getBoundingClientRect().left - track.getBoundingClientRect().left,
     classes: (track.firstElementChild).className,
   }));
   assert.ok(activeSwitch.thumbLeft > 10, JSON.stringify(activeSwitch));
   await brokerPage.screenshot({ path: ".superdesign/tmp/broker-map-parcels-on-mobile.png", caret: "initial" });
-  await brokerPage.getByRole("button", { name: "Hide parcels" }).click();
+  await brokerPage.getByRole("button", { name: "Hide properties" }).click();
   await brokerPage.setViewportSize({ width: 1280, height: 720 });
   await brokerPage.goto(`${origin}/broker/profile`);
   await brokerPage.getByText("Alpha Realty", { exact: true }).last().waitFor();
@@ -235,8 +231,9 @@ try {
   await brokerPage.screenshot({ path: ".superdesign/tmp/broker-dashboard-mobile.png", fullPage: true, caret: "initial" });
   const sectionOrder = await brokerPage.locator(".workspace-dashboard-grid > section").evaluateAll((sections) =>
     sections.map((section) => ({ name: section.getAttribute("aria-labelledby"), top: section.getBoundingClientRect().top })));
-  assert.ok(sectionOrder.find((section) => section.name === "attention-heading").top <=
-    sectionOrder.find((section) => section.name === "recent-listings-heading").top);
+  const recentSection = sectionOrder.find((section) => section.name === "recent-listings-heading");
+  const attentionSection = sectionOrder.find((section) => section.name === "attention-heading");
+  assert.ok(recentSection && (!attentionSection || recentSection.top <= attentionSection.top));
   await brokerPage.locator("nav.mobile-app-nav").getByRole("link", { name: "Account" }).click();
   await brokerPage.waitForURL(`${origin}/broker/profile`);
   const accountSettings = brokerPage.locator("#account-settings-heading").locator("..");
@@ -280,12 +277,13 @@ try {
   await brokerPage.setViewportSize({ width: 320, height: 700 });
   assert.equal(await brokerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
   await brokerPage.goto(`${origin}/`);
+  await brokerPage.getByRole("button", { name: "مخطط" }).click();
   await brokerPage.getByRole("searchbox").fill("70/2");
   await brokerPage.getByRole("searchbox").press("Enter");
   await brokerPage.getByText("70/2", { exact: true }).last().waitFor();
   const arabicBaseControl = await brokerPage.getByRole("button", { name: "Google", exact: true }).locator("..").boundingBox();
-  const arabicParcelControl = await brokerPage.getByRole("button", { name: "إظهار المقاسم" }).boundingBox();
-  assert.ok(arabicBaseControl && arabicParcelControl && arabicBaseControl.y + arabicBaseControl.height < arabicParcelControl.y);
+  assert.ok(arabicBaseControl);
+  assert.equal(await brokerPage.getByRole("button", { name: "إظهار العقارات" }).count(), 0);
   await brokerPage.screenshot({ path: ".superdesign/tmp/broker-map-selected-mobile-ar.png", caret: "initial" });
   await brokerPage.goto(`${origin}/admin/brokers`);
   const brokerAdminApiResponse = await brokerContext.request.put(`${origin}/api/admin/organizations/missing/profile`, { data: {} });

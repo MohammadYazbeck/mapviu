@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import { ChangeEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ListingImage } from "@/lib/image-service";
 import { useLocale } from "@/components/locale-provider";
 
 export function PhotoManager({ listingId, initial, readOnly = false }: { listingId: string; initial: ListingImage[]; readOnly?: boolean }) {
   const { locale, t } = useLocale();
+  const router = useRouter();
   const [images, setImages] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,11 +41,13 @@ export function PhotoManager({ listingId, initial, readOnly = false }: { listing
     setBusy(true);
     setError("");
     setMessage("");
+    let uploaded = false;
     try {
       for (const [index, file] of files.entries()) {
         setProgress({ index: index + 1, total: files.length, percent: 0 });
         const result = await uploadOne(file, index + 1, files.length);
         setImages((current) => [...current, result]);
+        uploaded = true;
       }
       setMessage(t("Photos added"));
     } catch (cause) {
@@ -51,6 +55,7 @@ export function PhotoManager({ listingId, initial, readOnly = false }: { listing
     } finally {
       setProgress(null);
       setBusy(false);
+      if (uploaded) router.refresh();
     }
   }
 
@@ -67,6 +72,7 @@ export function PhotoManager({ listingId, initial, readOnly = false }: { listing
       }
       setImages((current) => current.filter((image) => image.id !== imageId));
       setMessage(t("Photo removed"));
+      router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not remove photo.");
     } finally {

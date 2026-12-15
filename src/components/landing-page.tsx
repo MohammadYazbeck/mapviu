@@ -29,8 +29,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
     <main>
       <section className="landing-hero" aria-labelledby="landing-title">
         <picture className="landing-hero-media">
-          <source media="(max-width: 700px)" srcSet="/landing-hero-mobile.webp" type="image/webp" />
-          <Image src="/landing-hero.webp" alt="" fill sizes="100vw" fetchPriority="high" />
+          <Image src="/landing-map-hero.webp" alt="" fill sizes="100vw" fetchPriority="high" />
         </picture>
         <div className="landing-hero-shade" />
         <div className="landing-container landing-hero-content">
@@ -70,7 +69,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
       <section className="landing-section landing-sharing" aria-labelledby="sharing-title">
         <div className="landing-container landing-sharing-grid">
           <div className="landing-sharing-image">
-            <Image src="/landing-interior.webp" alt={content.sharing.imageAlt} fill sizes="(max-width: 800px) 100vw, 48vw" />
+            <Image src="/broker-map-banner.webp" alt={locale === "ar" ? "صورة جوية توضيحية لحدود العقارات" : "Illustrative aerial map of property boundaries"} fill sizes="(max-width: 800px) 100vw, 48vw" />
           </div>
           <div className="landing-sharing-copy">
             <p className="landing-eyebrow">{content.sharing.eyebrow}</p>

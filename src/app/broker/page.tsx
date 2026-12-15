@@ -11,8 +11,8 @@ import { BrokerHeader } from "@/components/broker-header";
 import { ListingSummaryRow } from "@/components/listing-summary-row";
 import { QuickShareButton } from "@/components/quick-share-button";
 import { getLocale } from "@/lib/locale-server";
-import { t } from "@/lib/locale";
-import { getBrokerDashboard } from "@/lib/broker-dashboard-service";
+import { t, type Locale } from "@/lib/locale";
+import { getBrokerDashboard, type BrokerDashboard } from "@/lib/broker-dashboard-service";
 import { listOrdersForUser } from "@/lib/order-service";
 import { Plus } from "lucide-react";
 import { WorkspaceMetrics } from "@/components/workspace-metrics";
@@ -26,6 +26,19 @@ const activityLabels: Record<string, string> = {
   "share.created": "Client link created",
   "share.revoked": "Client link revoked",
 };
+
+function ActivityItem({ event, locale }: { event: BrokerDashboard["activity"][number]; locale: Locale }) {
+  const date = new Date(event.createdAt.includes("T") ? event.createdAt : `${event.createdAt.replace(" ", "T")}Z`);
+  return <li className="workspace-activity-row">
+    <div className="min-w-0">
+      <p className="text-sm font-medium">{t(locale, activityLabels[event.action] ?? event.action)}</p>
+      <Link href={`/broker/listings/${event.listingId}`} className="mt-0.5 block truncate text-sm text-[var(--ui-primary)] hover:underline" title={event.title}>{event.title}</Link>
+    </div>
+    <time dateTime={date.toISOString()} className="text-xs text-[var(--ui-text-secondary)]">
+      {new Intl.DateTimeFormat(locale === "ar" ? "ar-SY" : "en-US", { day: "numeric", month: "short", year: "numeric" }).format(date)}
+    </time>
+  </li>;
+}
 
 export default async function BrokerPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -44,15 +57,18 @@ export default async function BrokerPage() {
   const recent = hasListings ? listListingsForUser(session.user.id, "", "all", 1).items.slice(0, 4) : [];
   const dashboard = hasListings ? getBrokerDashboard(access.organizationId) : null;
   const orders = hasListings ? listOrdersForUser(session.user.id, "", 1) : null;
+  const attentionCount = dashboard ? dashboard.needsPhotos.length + dashboard.expiringLinks.length : 0;
 
   return <div className="workspace-shell">
     <BrokerHeader brokerAccess={access.state === "active" || access.state === "expired" ? access.state : "other"} />
     <main className="workspace-main">
       <div className={hasListings ? "workspace-heading workspace-welcome" : "workspace-heading"}>
         <div>
-          <p className="workspace-kicker">{hasListings ? access.organizationName : session.user.email}</p>
+          <p className="workspace-kicker">{hasListings ? access.organizationName : session.user.loginPhone || session.user.email}</p>
           <h1 className="workspace-title">{t(locale, "Broker workspace")}</h1>
-          {hasListings && <p className="workspace-subtitle">{session.user.email}</p>}
+          {access.state === "active" && dashboard && (attentionCount > 0 ?
+            <a href="#attention-heading" className="workspace-welcome-summary">{attentionCount.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} {t(locale, "Items needing attention")}</a> :
+            <p className="workspace-welcome-summary">{t(locale, "All caught up.")}</p>)}
         </div>
         {access.state === "active" && <Link href="/broker/listings/new" className="ui-button"><Plus size={17} aria-hidden="true" />{t(locale, "New listing")}</Link>}
       </div>
@@ -70,9 +86,9 @@ export default async function BrokerPage() {
         <h2 className="text-lg font-semibold">{t(locale, "Access unavailable")}</h2>
         <p className="mt-2 text-sm text-[var(--ui-text-secondary)]">{t(locale, "Contact platform support about your organization.")}</p>
       </section>}
-      {access.state === "expired" && <section className="mt-8 border-s-4 border-[var(--ui-accent)] bg-[var(--ui-accent-subtle)] px-4 py-3">
+      {access.state === "expired" && <section className="workspace-subscription-notice">
         <h2 className="text-sm font-semibold">{t(locale, "Subscription inactive")}</h2>
-        <p className="mt-1 text-sm text-[var(--ui-warning)]">{t(locale, "Your listings remain available to view. Contact platform support to renew editing and sharing access.")}</p>
+        <p className="text-sm text-[var(--ui-warning)]">{t(locale, "Your listings remain available to view. Contact platform support to renew editing and sharing access.")}</p>
       </section>}
 
       {overview && <>
@@ -85,17 +101,17 @@ export default async function BrokerPage() {
             { label: t(locale, "Drafts"), value: overview.drafts, href: "/broker/listings?publication=draft" },
           ]} />
         </section>
-        <div className="workspace-dashboard-grid">
-        <section className="workspace-section workspace-dashboard-panel workspace-dashboard-recent" aria-labelledby="recent-listings-heading">
+        <div className={`workspace-dashboard-grid workspace-broker-grid ${access.state === "active" && dashboard ? "" : "workspace-broker-grid--single"}`}>
+        <section className="workspace-section workspace-dashboard-recent" aria-labelledby="recent-listings-heading">
           <div className="workspace-section-head">
             <h2 id="recent-listings-heading" className="workspace-section-title">{t(locale, "Recent listings")}</h2>
             <Link href="/broker/listings" className="text-sm font-semibold text-[var(--ui-primary)] hover:underline">{t(locale, "View all listings")}</Link>
           </div>
           {recent.length === 0 ? <p className="workspace-empty">{t(locale, "No listings yet.")}</p> :
-            <ul className="border-t border-[var(--ui-border)] bg-white">{recent.map((listing) => <ListingSummaryRow key={listing.id}
+            <ul className="workspace-recent-list">{recent.map((listing, index) => <ListingSummaryRow key={listing.id} dashboard featured={index === 0}
               listing={listing} locale={locale} headingLevel={3} href={`/broker/listings/${listing.id}`}
               imageSrc={listing.coverImageId ? `/api/broker/listings/${listing.id}/images/${listing.coverImageId}` : null}
-              action={<QuickShareButton listingId={listing.id} title={listing.title}
+              action={<QuickShareButton listingId={listing.id} title={listing.title} compact
                 publicationState={listing.publicationState} status={listing.status}
                 hasPhoto={Boolean(listing.coverImageId)} dataVersion={listing.dataVersion}
                 readOnly={access.state !== "active"} />} />)}</ul>}
@@ -103,8 +119,8 @@ export default async function BrokerPage() {
         {access.state === "active" && dashboard &&
           <section className="workspace-section workspace-dashboard-panel workspace-dashboard-attention" aria-labelledby="attention-heading">
             <div className="workspace-section-head"><h2 id="attention-heading" className="workspace-section-title">{t(locale, "Needs attention")}</h2>
-              {(dashboard.needsPhotos.length + dashboard.expiringLinks.length) > 0 && <span className="ui-badge ui-badge--warning">{dashboard.needsPhotos.length + dashboard.expiringLinks.length}</span>}</div>
-            {(dashboard.needsPhotos.length + dashboard.expiringLinks.length) === 0 ?
+              {attentionCount > 0 && <span className="ui-badge ui-badge--warning">{attentionCount}</span>}</div>
+            {attentionCount === 0 ?
               <p className="workspace-empty">{t(locale, "All caught up.")}</p> :
             <ul className="divide-y divide-[var(--ui-border)] border-t border-[var(--ui-border)] bg-white">
               {dashboard.needsPhotos.map((item) => <li key={`photo:${item.id}`}>
@@ -124,6 +140,7 @@ export default async function BrokerPage() {
             </ul>}
           </section>}
         </div>
+        <div className="workspace-dashboard-bottom">
         <section className="workspace-section" aria-labelledby="recent-orders-heading">
           <div className="workspace-section-head">
             <h2 id="recent-orders-heading" className="workspace-section-title">{t(locale, "Orders")}</h2>
@@ -139,23 +156,21 @@ export default async function BrokerPage() {
                 <span className="mt-1 block line-clamp-2 break-words text-xs text-[var(--ui-text-secondary)]">{order.requestText}</span>
               </Link>
             </li>)}
-          </ul> : <p className="workspace-empty">{t(locale, "No orders found.")}</p>}
+          </ul> : <p className="workspace-dashboard-empty-line">{t(locale, "No orders found.")}</p>}
         </section>
         {dashboard && dashboard.activity.length > 0 && <section className="workspace-section" aria-labelledby="activity-heading">
           <h2 id="activity-heading" className="workspace-section-title">{t(locale, "Recent activity")}</h2>
-          <ol className="mt-3 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
-            {dashboard.activity.map((event) => <li key={event.id} className="flex items-start gap-3 px-3 py-3 text-sm">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--ui-accent)]" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{t(locale, activityLabels[event.action] ?? event.action)}</p>
-                <Link href={`/broker/listings/${event.listingId}`} className="mt-0.5 block break-words text-[var(--ui-primary)] hover:underline">{event.title}</Link>
-              </div>
-              <time dateTime={event.createdAt} className="shrink-0 text-xs text-[var(--ui-text-secondary)]">
-                {new Date(event.createdAt.includes("T") ? event.createdAt : `${event.createdAt.replace(" ", "T")}Z`).toLocaleDateString(locale === "ar" ? "ar-SY" : "en-US")}
-              </time>
-            </li>)}
+          <ol className="workspace-activity-list">
+            {dashboard.activity.slice(0, 3).map((event) => <ActivityItem key={event.id} event={event} locale={locale} />)}
           </ol>
+          {dashboard.activity.length > 3 && <details className="workspace-activity-more">
+            <summary><span className="when-closed">{t(locale, "Show more activity")}</span><span className="when-open">{t(locale, "Show less activity")}</span></summary>
+            <ol className="workspace-activity-list" start={4}>
+              {dashboard.activity.slice(3).map((event) => <ActivityItem key={event.id} event={event} locale={locale} />)}
+            </ol>
+          </details>}
         </section>}
+        </div>
       </>}
     </main>
   </div>;

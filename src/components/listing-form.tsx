@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { Listing, ListingStatus, OfferType, PropertyType } from "@/lib/listing-service";
@@ -17,6 +18,7 @@ const PropertyPinMap = dynamic(() => import("@/components/property-pin-map"), { 
   loading: () => <div className="aspect-[4/3] w-full rounded-md bg-[var(--ui-border)] sm:aspect-[16/9]" /> });
 
 const inputClass = "mt-1.5 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 py-2.5 text-sm text-[var(--ui-text)] outline-none focus:border-[var(--ui-primary)]";
+type PendingPhoto = { id: string; file: File; previewUrl: string };
 
 export function ListingForm({ initial, contactDefaults }: { initial?: Listing; contactDefaults?: BrokerProfile }) {
   const { locale, t } = useLocale();
@@ -37,6 +39,35 @@ export function ListingForm({ initial, contactDefaults }: { initial?: Listing; c
   const [documentName, setDocumentName] = useState("");
   const [documentFile, setDocumentFile] = useState<File | null>(null);
   const [pendingDocuments, setPendingDocuments] = useState<{ name: string; file: File }[]>([]);
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [uploadedPhotoCount, setUploadedPhotoCount] = useState(0);
+  const photoUrls = useRef(new Set<string>());
+
+  useEffect(() => {
+    const urls = photoUrls.current;
+    return () => { for (const url of urls) URL.revokeObjectURL(url); };
+  }, []);
+
+  function queuePhotos(files: FileList | null) {
+    const selected = Array.from(files ?? []);
+    if (selected.length === 0) return;
+    if (selected.length + pendingPhotos.length + uploadedPhotoCount > 10) {
+      setError(locale === "ar" ? "يمكن إضافة 10 صور للعقار كحد أقصى." : "A listing can have at most 10 photos.");
+      return;
+    }
+    if (selected.some((file) => file.size < 1 || file.size > 5 * 1024 * 1024 ||
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
+      setError(t("Choose a JPEG, PNG, or WebP image up to 5 MB."));
+      return;
+    }
+    const queued = selected.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      photoUrls.current.add(previewUrl);
+      return { id: crypto.randomUUID(), file, previewUrl };
+    });
+    setPendingPhotos((current) => [...current, ...queued]);
+    setError("");
+  }
 
   function queueDocument() {
     const name = documentName.trim();
@@ -149,6 +180,25 @@ export function ListingForm({ initial, contactDefaults }: { initial?: Listing; c
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not save listing.");
+      if (!listing) setListing(result as Listing);
+      for (const photo of pendingPhotos) {
+        try {
+          const form = new FormData();
+          form.set("file", photo.file);
+          const upload = await fetch(`/api/broker/listings/${result.id}/images`, { method: "POST", body: form });
+          if (!upload.ok) {
+            const failure = await upload.json().catch(() => ({}));
+            throw new Error(failure.error ?? "Upload failed.");
+          }
+          setPendingPhotos((current) => current.filter((item) => item.id !== photo.id));
+          setUploadedPhotoCount((current) => current + 1);
+          URL.revokeObjectURL(photo.previewUrl);
+          photoUrls.current.delete(photo.previewUrl);
+        } catch (cause) {
+          setError(`${locale === "ar" ? "تم حفظ العقار، لكن تعذر رفع بعض الصور" : "Listing saved, but some photos did not upload"}: ${cause instanceof Error ? cause.message : "Upload failed."}`);
+          return;
+        }
+      }
       if (!listing || pendingDocuments.length > 0) {
         for (const pending of pendingDocuments) {
           try {
@@ -336,43 +386,44 @@ export function ListingForm({ initial, contactDefaults }: { initial?: Listing; c
           : locale === "ar" ? "الموقع غير محدد" : "No pin selected"}</p>
         {pin && <div className="mt-4 border-s-4 border-[var(--ui-accent)] bg-[var(--ui-primary-subtle)] px-4 py-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">{locale === "ar" ? "ربط المقسم" : "Parcel attachment"}</h3>
+            <h3 className="text-sm font-semibold">{locale === "ar" ? "ربط المقسم" : "Attach property boundary"}</h3>
             {parcelKey && <button type="button" onClick={() => setParcelKey(null)} className="text-xs font-semibold text-[var(--ui-warning)] hover:underline">
               {locale === "ar" ? "إزالة الربط" : "Remove link"}</button>}
           </div>
-          {parcelLoading ? <p role="status" className="mt-2 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "جاري البحث عن المقاسم..." : "Finding parcels..."}</p> :
-            parcels.length === 0 ? <p className="mt-3 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "لا يوجد مقسم مرسوم عند هذا الموقع. حرّك الدبوس أو اترك العقار دون ربط." : "No mapped parcel found here. Move the pin or leave the listing unlinked."}</p> : <>
+          {parcelLoading ? <p role="status" className="mt-2 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "جاري البحث عن العقارات المرسومة..." : "Finding mapped properties..."}</p> :
+            parcels.length === 0 ? <p className="mt-3 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "لا يوجد عقار مرسوم عند هذا الموقع. حرّك الدبوس أو اترك العقار دون ربط." : "No mapped property found here. Move the pin or leave the listing unlinked."}</p> : <>
               {featuredParcel && <div className="mt-3 flex flex-col gap-3 border-t border-[var(--ui-border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 text-sm">
-                    <p className="text-xs font-semibold text-[var(--ui-primary)]">{parcelKey ? locale === "ar" ? "المقسم المرتبط" : "Attached parcel" : featuredParcel.containsPin ? locale === "ar" ? "المقسم عند الدبوس" : "Parcel under pin" : locale === "ar" ? "أقرب مقسم" : "Closest parcel"}</p>
-                    <p className="mt-1 font-semibold">{locale === "ar" ? "مقسم" : "Parcel"} {featuredParcel.number ?? (locale === "ar" ? "دون رقم" : "Unnumbered")} · {locale === "ar" ? "منطقة" : "Zone"} {featuredParcel.zone}</p>
+                    <p className="text-xs font-semibold text-[var(--ui-primary)]">{parcelKey ? locale === "ar" ? "العقار المرتبط" : "Attached property" : featuredParcel.containsPin ? locale === "ar" ? "العقار عند الدبوس" : "Property under pin" : locale === "ar" ? "أقرب عقار" : "Closest property"}</p>
+                    <p className="mt-1 font-semibold">{locale === "ar" ? "عقار" : "Property"} {featuredParcel.number ?? (locale === "ar" ? "دون رقم" : "Unnumbered")} · {locale === "ar" ? "منطقة" : "Zone"} {featuredParcel.zone}</p>
                     <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{featuredParcel.areaSqm.toLocaleString()} m²{featuredParcel.needsReview ? locale === "ar" ? " · بحاجة للمراجعة" : " · Needs review" : ""}</p>
-                    {!featuredParcel.containsPin && <p className="mt-1 text-xs font-medium text-[var(--ui-warning)]">{locale === "ar" ? "الدبوس خارج حدود هذا المقسم. تحقق قبل الربط." : "Pin is outside this border. Check before attaching."}</p>}
+                    {!featuredParcel.containsPin && <p className="mt-1 text-xs font-medium text-[var(--ui-warning)]">{locale === "ar" ? "الدبوس خارج حدود هذا العقار. تحقق قبل الربط." : "Pin is outside this property's border. Check before attaching."}</p>}
                   </div>
                   {parcelKey ? <span role="status" className="text-sm font-semibold text-[var(--ui-primary-hover)]">{locale === "ar" ? "تم الربط" : "Attached"}</span> :
                     <button type="button" onClick={() => setParcelKey(featuredParcel.key)}
                       className="min-h-11 shrink-0 rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)]">
-                      {locale === "ar" ? "ربط هذا المقسم" : "Attach this parcel"}
+                      {locale === "ar" ? "ربط هذا العقار" : "Attach this property"}
                     </button>}
                 </div>}
               {otherParcels.length > 0 && <details className="mt-3 border-t border-[var(--ui-border)] pt-3 text-sm">
-                <summary className="cursor-pointer font-semibold text-[var(--ui-primary)]">{locale === "ar" ? "مقاسم أخرى قريبة" : "Other nearby parcels"} ({otherParcels.length})</summary>
+                <summary className="cursor-pointer font-semibold text-[var(--ui-primary)]">{locale === "ar" ? "عقارات أخرى قريبة" : "Other nearby properties"} ({otherParcels.length})</summary>
                 <div className="mt-2 max-h-44 overflow-y-auto border-y border-[var(--ui-border)]">
                   {otherParcels.map((parcel) => <button key={parcel.key} type="button"
                     onClick={() => setParcelKey(parcel.key)}
                     className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-[var(--ui-border)] px-2 py-2 text-start last:border-0 hover:bg-white">
-                    <span>{locale === "ar" ? "مقسم" : "Parcel"} {parcel.number ?? (locale === "ar" ? "دون رقم" : "Unnumbered")} · {locale === "ar" ? "منطقة" : "Zone"} {parcel.zone}</span>
+                    <span>{locale === "ar" ? "عقار" : "Property"} {parcel.number ?? (locale === "ar" ? "دون رقم" : "Unnumbered")} · {locale === "ar" ? "منطقة" : "Zone"} {parcel.zone}</span>
                     <span className="shrink-0 text-end text-xs"><span className="block text-[var(--ui-text-secondary)]">{parcel.areaSqm.toLocaleString()} m²</span><span className="font-semibold text-[var(--ui-primary)]">{locale === "ar" ? "ربط" : "Attach"}</span></span>
                   </button>)}
                 </div>
               </details>}
             </>}
-          <p className="mt-2 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "حدود المقاسم أولية وغير موثقة نهائياً." : "Parcel boundaries are provisional."}</p>
+          <p className="mt-2 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "حدود العقارات أولية وغير موثقة نهائياً." : "Property boundaries are provisional."}</p>
         </div>}
       </div>
-      <label className="block text-sm font-medium">{t("Description")}
-        <textarea required name="description" minLength={10} maxLength={5000} rows={5} defaultValue={initial?.description ?? ""} className={`${inputClass} resize-y`} />
+      <label className="block text-sm font-medium">{t("Notes (optional)")}
+        <textarea name="description" aria-describedby="listing-notes-hint" maxLength={5000} rows={4} defaultValue={initial?.description ?? ""} className={`${inputClass} resize-y`} />
       </label>
+      <p id="listing-notes-hint" className="text-xs text-[var(--ui-text-secondary)]">{t("Visible to clients on shared links.")}</p>
       <div className="border-t border-[var(--ui-border)] pt-6">
         <h2 className="text-base font-semibold">{t("Owner details")}</h2>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -402,8 +453,35 @@ export function ListingForm({ initial, contactDefaults }: { initial?: Listing; c
         </div>
       </div>
       {!initial && <div className="border-t border-[var(--ui-border)] pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold">{t("Photos")} <span className="font-normal text-[var(--ui-text-secondary)]">({pendingPhotos.length + uploadedPhotoCount}/10)</span></h2>
+          <label className={`inline-flex min-h-11 cursor-pointer items-center rounded-md border border-[var(--ui-primary)] px-3 text-sm font-semibold text-[var(--ui-primary)] ${busy || pendingPhotos.length + uploadedPhotoCount >= 10 ? "pointer-events-none opacity-50" : ""}`}>
+            {t("Add photos")}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || pendingPhotos.length + uploadedPhotoCount >= 10}
+              onChange={(event) => { queuePhotos(event.target.files); event.target.value = ""; }} className="sr-only" />
+          </label>
+        </div>
+        {pendingPhotos.length > 0 && <ul className="mt-4 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)]">
+          {pendingPhotos.map((photo) => <li key={photo.id} className="flex min-w-0 items-center gap-3 py-2">
+            <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded border border-[var(--ui-border)] bg-[var(--ui-page)]">
+              <Image src={photo.previewUrl} alt="" fill unoptimized sizes="72px" className="object-cover" />
+            </div>
+            <span className="min-w-0 flex-1 truncate text-sm" title={photo.file.name}>{photo.file.name}</span>
+            <button type="button" disabled={busy} aria-label={`${t("Remove")} ${photo.file.name}`}
+              onClick={() => {
+                setPendingPhotos((current) => current.filter((item) => item.id !== photo.id));
+                URL.revokeObjectURL(photo.previewUrl);
+                photoUrls.current.delete(photo.previewUrl);
+              }}
+              className="flex size-10 shrink-0 items-center justify-center rounded-md text-[var(--ui-warning)] hover:bg-[var(--ui-accent-subtle)] disabled:opacity-50">
+              <Trash2 size={18} aria-hidden="true" />
+            </button>
+          </li>)}
+        </ul>}
+      </div>}
+      {!initial && <div className="border-t border-[var(--ui-border)] pt-6">
         <h2 className="text-base font-semibold">{locale === "ar" ? "مستندات خاصة" : "Private documents"} <span className="font-normal text-[var(--ui-text-secondary)]">({pendingDocuments.length}/5)</span></h2>
-        <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "مرئية للوسيط فقط" : "Visible only to your brokerage"}</p>
+        <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "هذه الملفات خاصة ولا تُستخدم كصور للعقار" : "Private files are not used as listing photos"}</p>
         {pendingDocuments.length > 0 && <ul className="mt-4 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)]">
           {pendingDocuments.map((item, index) => <li key={index} className="flex min-w-0 items-center gap-3 py-2">
             {item.file.type === "application/pdf" ? <FileText size={20} className="shrink-0 text-[var(--ui-primary)]" aria-hidden="true" /> : <ImageIcon size={20} className="shrink-0 text-[var(--ui-primary)]" aria-hidden="true" />}

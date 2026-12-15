@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -39,6 +39,8 @@ const validFile = new File([png], "test.png", { type: "image/png" });
 
 test("photo is re-encoded and private to its broker", async () => {
   const image = await addListingImage("owner-a", listing.id, validFile);
+  const imagePath = path.join(process.env.UPLOADS_PATH!, `${image.id}.webp`);
+  assert.ok(existsSync(imagePath));
   assert.deepEqual(listListingImages("owner-a", listing.id), [image]);
   const bytes = await readListingImage("owner-a", listing.id, image.id);
   assert.equal(await sharp(bytes).metadata().then((metadata) => metadata.format), "webp");
@@ -46,6 +48,8 @@ test("photo is re-encoded and private to its broker", async () => {
   await assert.rejects(() => removeListingImage("owner-b", listing.id, image.id));
   await removeListingImage("owner-a", listing.id, image.id);
   assert.deepEqual(listListingImages("owner-a", listing.id), []);
+  assert.equal((db.prepare("SELECT count(*) AS count FROM listing_images WHERE id = ?").get(image.id) as { count: number }).count, 0);
+  assert.equal(existsSync(imagePath), false);
 });
 
 test("invalid and oversized uploads are rejected", async () => {

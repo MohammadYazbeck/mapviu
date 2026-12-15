@@ -6,7 +6,7 @@ import { Check, Copy, ExternalLink, Share2, X } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import type { ShareLink } from "@/lib/share-service";
 
-export function QuickShareButton({ listingId, title, publicationState, status, hasPhoto, dataVersion, readOnly }: {
+export function QuickShareButton({ listingId, title, publicationState, status, hasPhoto, dataVersion, readOnly, compact = false }: {
   listingId: string;
   title: string;
   publicationState: string;
@@ -14,6 +14,7 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
   hasPhoto: boolean;
   dataVersion: number;
   readOnly: boolean;
+  compact?: boolean;
 }) {
   const { t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -77,9 +78,11 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
   }
 
   return <>
-    <button type="button" onClick={open} aria-label={`${t("Share listing")}: ${title}`}
-      className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--ui-primary)] bg-white px-2.5 text-xs font-semibold text-[var(--ui-primary-hover)] transition-colors hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)] sm:text-sm">
-      <Share2 size={15} aria-hidden="true" />{t("Share listing")}
+    <button type="button" onClick={open} aria-label={`${t("Share listing")}: ${title}`} title={t("Share listing")}
+      className={compact
+        ? "inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--ui-border)] bg-white text-[var(--ui-text)] shadow-sm transition-colors hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)]"
+        : "inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--ui-primary)] bg-white px-2.5 text-xs font-semibold text-[var(--ui-primary-hover)] transition-colors hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)] sm:text-sm"}>
+      <Share2 size={compact ? 17 : 15} aria-hidden="true" />{!compact && t("Share listing")}
     </button>
     <dialog ref={dialog} aria-labelledby={headingId} onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
       className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border border-[var(--ui-border)] bg-white p-0 text-[var(--ui-text)] shadow-xl backdrop:bg-[var(--ui-text)]/60">

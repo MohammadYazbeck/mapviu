@@ -11,6 +11,7 @@ import { AdminBrokerProfileForm } from "@/components/admin-broker-profile-form";
 import { BrokerProfilePhoto } from "@/components/broker-profile-photo";
 import { getAdminBrokerPhotoId } from "@/lib/broker-profile-photo";
 import { AdminPendingActions } from "@/components/admin-pending-actions";
+import { LoginControls } from "./login-controls";
 
 export default async function BrokerListingsPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -39,7 +40,7 @@ export default async function BrokerListingsPage({ params, searchParams }: {
       <div className="workspace-heading"><div>
         <Link href="/admin/brokers" className="workspace-kicker hover:underline">{t(locale, "Brokers")}</Link>
         <h1 className="workspace-title">{broker.organizationName}</h1>
-        <p className="workspace-subtitle">{t(locale, broker.status[0].toUpperCase() + broker.status.slice(1))} | {broker.ownerEmail}</p>
+        <p className="workspace-subtitle">{t(locale, broker.status[0].toUpperCase() + broker.status.slice(1))} | <bdi dir="ltr">{broker.loginPhone || broker.ownerEmail}</bdi></p>
       </div></div>
       {broker.status === "pending" && <section className="workspace-section" aria-labelledby="pending-broker-heading">
         <h2 id="pending-broker-heading" className="workspace-section-title">{t(locale, "Pending approvals")}</h2>
@@ -57,7 +58,7 @@ export default async function BrokerListingsPage({ params, searchParams }: {
         {editing ? <AdminBrokerProfileForm broker={broker} /> : <dl className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2">
           {[
             ["Broker or office name", broker.organizationName], ["Account name", broker.ownerName],
-            ["Sign-in email", broker.ownerEmail], ["Contact name", broker.contactName],
+            ["Sign-in email", broker.ownerEmail.endsWith("@phone.invalid") ? "" : broker.ownerEmail], ["Contact name", broker.contactName],
             ["Contact phone", broker.contactPhone], ["WhatsApp (optional)", broker.contactWhatsapp],
             ["Email (optional)", broker.contactEmail],
           ].map(([label, value]) => <div key={label} className="min-w-0 border-b border-[var(--ui-border)] pb-3">
@@ -66,6 +67,7 @@ export default async function BrokerListingsPage({ params, searchParams }: {
           </div>)}
         </dl>}
       </section>
+      {(broker.status === "active" || broker.status === "pending") && <LoginControls id={id} phone={broker.loginPhone} />}
       <section className="workspace-section" aria-labelledby="broker-listings-heading">
         <h2 id="broker-listings-heading" className="workspace-section-title">{t(locale, "Listings")} ({data.listings.length})</h2>
         <p className="mt-1 text-sm text-[var(--ui-text-secondary)]">{t(locale, "Read-only inspection")}</p>

@@ -59,7 +59,7 @@ export function ParcelVisibilityToggle({
   return (
     <button
       data-map-ui="true"
-      className={`absolute bottom-[calc(.75rem+var(--map-controls-lift,0px))] left-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold shadow-[0_3px_14px_rgba(20,33,43,0.14)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] md:bottom-auto md:top-[6.9rem] md:left-5 ${visible ? "border-[var(--ui-primary)] bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]" : "border-[var(--ui-border)] bg-white text-[var(--ui-text)] hover:border-[var(--ui-primary)] hover:bg-[var(--ui-primary-subtle)]"}`}
+      className={`absolute bottom-3 left-3 z-[1000] inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold shadow-[0_3px_14px_rgba(20,33,43,0.14)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] md:bottom-auto md:top-[6.9rem] md:left-5 ${visible ? "border-[var(--ui-primary)] bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]" : "border-[var(--ui-border)] bg-white text-[var(--ui-text)] hover:border-[var(--ui-primary)] hover:bg-[var(--ui-primary-subtle)]"}`}
       onClick={(event) => {
         event.stopPropagation();
         onChange(!visible);
@@ -137,10 +137,11 @@ export function VisibleParcelLayer({
       style={(feature) => {
         const status = feature ? statusFor(feature.properties as ParcelProps) : "needs_review";
         return {
-          color: "#16232b",
-          weight: 1,
+          color: status === "needs_review" ? "#64748b" : "#1f6e63",
+          weight: view.zoom < 16 ? 0.7 : 1,
+          opacity: view.zoom < 16 ? 0.65 : 0.9,
           fillColor: STATUS_COLORS[status],
-          fillOpacity: status === "needs_review" ? 0.24 : 0.5,
+          fillOpacity: view.zoom < 16 ? 0.1 : status === "needs_review" ? 0.18 : 0.26,
         };
       }}
       onEachFeature={(feature, layer) => {
@@ -148,13 +149,13 @@ export function VisibleParcelLayer({
         const index = data.features.indexOf(feature);
         layer.on("click", () => onSelect(selectionFromFeature(parcel, index)));
         layer.on("mouseover", (event) => {
-          (event.target as L.Path).setStyle({ fillOpacity: 0.76, weight: 2 });
+          (event.target as L.Path).setStyle({ fillOpacity: 0.4, weight: 2 });
         });
         layer.on("mouseout", (event) => {
           const status = statusFor(parcel.properties);
           (event.target as L.Path).setStyle({
-            fillOpacity: status === "needs_review" ? 0.24 : 0.5,
-            weight: 1,
+            fillOpacity: view.zoom < 16 ? 0.1 : status === "needs_review" ? 0.18 : 0.26,
+            weight: view.zoom < 16 ? 0.7 : 1,
           });
         });
       }}
@@ -277,7 +278,7 @@ export function ParcelLegend({ count }: { count: number }) {
   const { locale, t } = useLocale();
   return (
     <div className="absolute bottom-4 left-4 z-[900] hidden rounded-lg border border-white/60 bg-white/95 px-3 py-2 text-xs text-[var(--ui-text)] shadow-lg backdrop-blur md:block">
-      <div className="mb-1 font-semibold">{count.toLocaleString()} {locale === "ar" ? "مقسم محمل" : "parcels loaded"}</div>
+      <div className="mb-1 font-semibold">{count.toLocaleString()} {locale === "ar" ? "عقار محمل" : "properties loaded"}</div>
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-sm" style={{ background: STATUS_COLORS.available }} />
@@ -356,13 +357,9 @@ export function ParcelDetails({
           {t("Multiple markings; verify designation")}
         </div>}
       </div>
-      {selected.props.needs_review ? (
+      {selected.props.needs_review && (
         <div className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
           {t("Needs review")}
-        </div>
-      ) : (
-        <div className="mt-2 inline-flex rounded-full bg-[var(--ui-primary)]/10 px-2 py-1 text-xs font-semibold text-[var(--ui-primary)]">
-          {t("Available")}
         </div>
       )}
       <a

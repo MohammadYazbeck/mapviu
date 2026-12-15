@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 import type { Locale } from "@/lib/locale";
 
@@ -11,7 +12,8 @@ const languages: { value: Locale; label: string }[] = [
 ];
 
 export function LocaleSwitcher() {
-  const { locale, t } = useLocale();
+  const { locale, setLocale, t } = useLocale();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -42,7 +44,9 @@ export function LocaleSwitcher() {
         body: JSON.stringify({ locale: nextLocale }),
       });
       if (!response.ok) throw new Error("Language change failed");
-      window.location.reload();
+      setLocale(nextLocale);
+      router.refresh();
+      setBusy(false);
     } catch {
       setError(true);
       setBusy(false);

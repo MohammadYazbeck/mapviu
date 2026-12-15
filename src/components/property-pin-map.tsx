@@ -129,20 +129,20 @@ function PlaceSearch({ onGooglePlaceSelected }: { onGooglePlaceSelected: () => v
   </div>;
 }
 
-export default function PropertyPinMap({ pin, onChange, parcels = [], selectedParcelKey, suggestedParcelKey, highlightGeometry, publicView = false }: {
+export default function PropertyPinMap({ pin, onChange, parcels = [], selectedParcelKey, suggestedParcelKey, highlightGeometry }: {
   pin: PropertyPin | null; onChange?: (pin: PropertyPin) => void;
   parcels?: ParcelCandidate[]; selectedParcelKey?: string | null; suggestedParcelKey?: string | null;
   highlightGeometry?: Polygon | null; publicView?: boolean;
 }) {
   const { locale } = useLocale();
-  const [baseMap, setBaseMap] = useState<BaseMap>(publicView ? "esri" : DEFAULT_BASE_MAP);
-  const fallBackToEsri = useCallback(() => setBaseMap("esri"), []);
+  const [baseMap, setBaseMap] = useState<BaseMap>(DEFAULT_BASE_MAP);
+  const fallBackToStreet = useCallback(() => setBaseMap("street"), []);
   const [placingPin, setPlacingPin] = useState(false);
   const center: [number, number] = pin ? [pin.latitude, pin.longitude] : [33.51, 36.11];
   return <div className={`relative z-0 isolate aspect-[4/3] w-full overflow-hidden rounded-md border border-[var(--ui-border)] bg-[var(--ui-border)] sm:aspect-[16/9] ${placingPin ? "pin-placement-active" : ""}`} dir="ltr">
     <MapContainer center={center} zoom={pin ? 16 : 13} minZoom={5} maxZoom={19}
       scrollWheelZoom={Boolean(onChange)} className="h-full w-full" zoomControl={false}>
-      <BaseMapLayer baseMap={baseMap} onGoogleUnavailable={fallBackToEsri} />
+      <BaseMapLayer baseMap={baseMap} onGoogleUnavailable={fallBackToStreet} />
       {onChange && <PlaceSearch onGooglePlaceSelected={() => setBaseMap("google")} />}
       {onChange && <ZoomControl position="bottomright" />}
       {onChange && <PinModeButton pin={pin} placingPin={placingPin} onToggle={() => setPlacingPin((current) => !current)} />}

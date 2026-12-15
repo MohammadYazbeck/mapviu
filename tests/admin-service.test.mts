@@ -13,7 +13,7 @@ const { AdminActionError, addCalendarMonths, changeOrganizationStatus, extendSub
 const { getBrokerAccess } = await import("../src/lib/broker-access");
 const { getMapOverlayTransform, saveMapOverlayTransform } = await import("../src/lib/map-overlay");
 
-db.exec("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, updatedAt TEXT)");
+db.exec("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, updatedAt TEXT, loginPhone TEXT)");
 db.exec(readFileSync(path.join(process.cwd(), "migrations", "001_foundation.sql"), "utf8"));
 db.exec(readFileSync(path.join(process.cwd(), "migrations", "002_listing_details.sql"), "utf8"));
 db.exec(readFileSync(path.join(process.cwd(), "migrations", "006_syrian_listings.sql"), "utf8"));

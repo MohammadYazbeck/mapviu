@@ -42,7 +42,7 @@ export function FitToSiteButton({ bounds }: { bounds: LatLngBoundsExpression | n
       data-map-ui="true"
       aria-label={t("See whole map")}
       title={t("See whole map")}
-      className="absolute right-[10px] bottom-[calc(6rem+var(--map-controls-lift,0px))] z-[1000] flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-white/70 bg-white/95 text-xs font-semibold text-[var(--ui-text)] shadow-lg backdrop-blur hover:bg-white md:right-auto md:bottom-auto md:left-1/2 md:top-4 md:h-auto md:w-auto md:-translate-x-1/2 md:rounded-full md:px-4 md:py-2"
+      className="absolute bottom-3 right-3 z-[1200] inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/80 bg-[var(--ui-primary)] px-3 text-[13px] font-semibold text-white shadow-[0_4px_18px_rgba(20,33,43,0.24)] transition-colors hover:bg-[var(--ui-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       onClick={(event) => {
         event.stopPropagation();
         if (bounds) {
@@ -51,8 +51,8 @@ export function FitToSiteButton({ bounds }: { bounds: LatLngBoundsExpression | n
       }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <Scan size={16} aria-hidden="true" className="md:hidden" />
-      <span className="hidden md:inline">{t("See whole map")}</span>
+      <Scan size={17} aria-hidden="true" />
+      <span className="max-[300px]:sr-only">{t("See whole map")}</span>
     </button>
   );
 }
@@ -229,7 +229,7 @@ export function FixedTransformController({
 
       <div className="grid grid-cols-[5.75rem_5.75rem_1fr] gap-3 md:grid-cols-[7rem_7rem_1fr]">
         <div
-          title={locale === "ar" ? "اسحب لتحريك المقاسم" : "Drag to move parcels"}
+          title={locale === "ar" ? "اسحب لتحريك العقارات" : "Drag to move properties"}
           className="relative h-[5.75rem] w-[5.75rem] cursor-move rounded-md border border-[var(--ui-primary)]/25 bg-[var(--ui-primary)]/5 shadow-inner md:h-28 md:w-28"
           onPointerDown={startMove}
         >
@@ -242,7 +242,7 @@ export function FixedTransformController({
         </div>
 
         <div
-          title={locale === "ar" ? "اسحب لتدوير المقاسم" : "Drag to rotate parcels"}
+          title={locale === "ar" ? "اسحب لتدوير العقارات" : "Drag to rotate properties"}
           className="relative h-[5.75rem] w-[5.75rem] cursor-grab rounded-full border border-[var(--ui-accent)]/25 bg-[var(--ui-accent)]/5 shadow-inner md:h-28 md:w-28"
           onPointerDown={startRotate}
         >

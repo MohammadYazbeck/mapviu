@@ -131,6 +131,16 @@ test("a broker explicitly attaches a nearby parcel and can remove the link", () 
   assert.equal(unlinked.parcelReferenceId, null);
 });
 
+test("listing notes can be omitted, short, or cleared", () => {
+  const created = createListing("broker-a", { ...input, description: undefined });
+  assert.equal(created.description, "");
+  const edited = updateListing("broker-a", created.id, created.version, { ...input, description: "By noon" });
+  assert.equal(edited.description, "By noon");
+  const cleared = updateListing("broker-a", edited.id, edited.version, { ...input, description: "   " });
+  assert.equal(cleared.description, "");
+  assert.throws(() => createListing("broker-a", { ...input, description: "x".repeat(5001) }), ListingError);
+});
+
 test("optional owner details save and update independently of broker contact", () => {
   const created = createListing("broker-a", { ...input, ownerName: "Land Owner", ownerPhone: "+963111111111" });
   assert.equal(created.ownerName, "Land Owner");

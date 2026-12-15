@@ -5,14 +5,21 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { MobileAppNav } from "@/components/mobile-app-nav";
 import { DesktopNavigation } from "@/components/desktop-navigation";
 import { getLocale } from "@/lib/locale-server";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { getBrokerPhotoId } from "@/lib/broker-profile-photo";
 import { t } from "@/lib/locale";
 import { Map as MapIcon } from "lucide-react";
+import { BrokerInstallOffer } from "@/components/install-app-provider";
 
 export async function WorkspaceHeader({ role, brokerAccess }: {
   role: "broker" | "admin";
   brokerAccess?: "active" | "expired" | "other";
 }) {
   const locale = await getLocale();
+  const session = role === "broker" && (brokerAccess === "active" || brokerAccess === "expired")
+    ? await auth.api.getSession({ headers: await headers() }) : null;
+  const brokerPhotoId = session ? getBrokerPhotoId(session.user.id) : null;
   const home = role === "broker" ? "/broker" : "/admin";
   return <>
     <header className="sticky top-0 z-40 border-b border-[var(--ui-border)] bg-white px-4 lg:px-8">
@@ -31,6 +38,7 @@ export async function WorkspaceHeader({ role, brokerAccess }: {
         </Link>}
       </div>
     </header>
-    <MobileAppNav role={role} brokerAccess={brokerAccess} />
+    <MobileAppNav role={role} brokerAccess={brokerAccess} brokerPhotoId={brokerPhotoId} />
+    {role === "broker" && (brokerAccess === "active" || brokerAccess === "expired") && <BrokerInstallOffer />}
   </>;
 }

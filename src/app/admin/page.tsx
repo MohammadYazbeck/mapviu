@@ -50,7 +50,7 @@ export default async function AdminPage() {
   return <div className="workspace-shell">
     <AdminHeader />
     <main className="workspace-main">
-      <div className="workspace-heading"><div>
+      <div className="workspace-heading workspace-admin-heading workspace-admin-hero"><div>
         <p className="workspace-kicker">{t(locale, "Platform administration")}</p>
         <h1 className="workspace-title">{t(locale, "Admin workspace")}</h1>
         <p className="workspace-subtitle">{session.user.email}</p>
@@ -62,19 +62,24 @@ export default async function AdminPage() {
         { label: t(locale, "Platform listings"), value: Object.values(metrics.listings).reduce((sum, count) => sum + count, 0) },
       ]} />
 
-      <section className="workspace-section" aria-labelledby="organizations-heading">
+      <section className="workspace-section workspace-admin-queue" aria-labelledby="organizations-heading">
         <h2 id="organizations-heading" className="workspace-section-title">{t(locale, counts.pending > 0 ? "Pending approvals" : "Broker organizations")}</h2>
         {organizations.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{t(locale, "No brokers yet.")}</p> :
-          <ul className="mt-3 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
+          <ul className="mt-3 divide-y divide-[var(--ui-border)] overflow-hidden rounded-lg border border-[var(--ui-border)] bg-white">
             {(counts.pending > 0 ? organizations.filter((organization) => organization.status === "pending") : organizations).slice(0, 5)
               .map((organization) => <li key={organization.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--ui-primary-subtle)] text-sm font-semibold text-[var(--ui-primary-hover)]">
+                    {organization.name.trim().charAt(0).toLocaleUpperCase(locale)}
+                  </span>
+                  <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3 sm:justify-start sm:gap-5">
                     <h3 className="min-w-0 break-words text-sm font-semibold">{organization.name}</h3>
                     <Link href={`/admin/brokers/${organization.id}`} className="shrink-0 text-xs font-semibold text-[var(--ui-primary)] hover:underline">{t(locale, "View details")}</Link>
                   </div>
                   <p className="mt-1 break-words text-xs text-[var(--ui-text-secondary)]">{organization.ownerName}</p>
-                  <p className="mt-0.5 break-all text-xs text-[var(--ui-text-secondary)]"><bdi dir="ltr">{organization.ownerEmail}</bdi></p>
+                  <p className="mt-0.5 break-all text-xs text-[var(--ui-text-secondary)]"><bdi dir="ltr">{organization.loginPhone || organization.ownerEmail}</bdi></p>
+                  </div>
                 </div>
                 {organization.status === "pending" ?
                   <div className="border-t border-[var(--ui-border)] pt-3 sm:border-0 sm:pt-0"><AdminPendingActions organizationId={organization.id} organizationName={organization.name} /></div> :
@@ -83,21 +88,21 @@ export default async function AdminPage() {
           </ul>}
       </section>
 
-      <div className="workspace-dashboard-grid">
+      <div className="workspace-dashboard-grid workspace-admin-grid">
       <section className="workspace-section" aria-labelledby="listing-metrics-heading">
         <h2 id="listing-metrics-heading" className="workspace-section-title">{t(locale, "Platform listings")}</h2>
-        <div className="mt-3 grid grid-cols-2 border-y border-[var(--ui-border)] bg-white sm:grid-cols-4">
-          {(["available", "sold", "rented", "archived"] as const).map((status) => <div key={status} className="border-e border-b border-[var(--ui-border)] px-4 py-4 last:border-e-0 sm:border-b-0">
+        <div className="workspace-admin-status-grid mt-3 grid grid-cols-2 overflow-hidden rounded-lg border border-[var(--ui-border)] bg-white">
+          {(["available", "sold", "rented", "archived"] as const).map((status) => <div key={status} className="px-4 py-4">
             <p className="text-xl font-semibold tabular-nums">{metrics.listings[status]}</p>
             <p className="text-xs text-[var(--ui-text-secondary)]">{t(locale, status[0].toUpperCase() + status.slice(1))}</p>
           </div>)}
         </div>
       </section>
 
-      <section className="workspace-section" aria-labelledby="activity-heading">
+      <section className="workspace-section workspace-admin-decisions" aria-labelledby="activity-heading">
         <h2 id="activity-heading" className="workspace-section-title scroll-mt-20">{t(locale, "Recent decisions")}</h2>
         {events.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{t(locale, "No decisions recorded yet.")}</p> :
-          <ol className="mt-3 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
+          <ol className="mt-3 divide-y divide-[var(--ui-border)] overflow-hidden rounded-lg border border-[var(--ui-border)] bg-white">
             {events.map((event) => {
               const details = JSON.parse(event.detailsJson) as { previousStatus?: string; nextStatus?: string; reason?: string; months?: number };
               const time = decisionTime(locale, event.createdAt);
