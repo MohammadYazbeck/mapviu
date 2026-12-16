@@ -29,17 +29,19 @@ try {
     for (const locale of ["en", "ar"]) {
       await context.addCookies([{ name: "mapviu_locale", value: locale, url: origin }]);
       await page.goto(`${origin}${path}`);
-      await page.locator(".workspace-metrics").waitFor();
+      await page.locator(".workspace-metrics:visible").waitFor();
       assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");
       for (const [width, height] of [[280, 568], [320, 700], [390, 844], [768, 900], [1440, 900]]) {
         await page.setViewportSize({ width, height });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 1, `${role}/${locale} overflows ${width}px by ${overflow}px`);
-        assert.equal(await page.locator(".workspace-metric").count(), 4);
+        assert.equal(await page.locator(".workspace-metric:visible").count(), 4);
         if (role === "broker") {
-          const card = page.locator(".dashboard-property-card").first();
-          assert.equal(await page.locator(".dashboard-property-card--featured").count(), 1);
-          assert.ok(await card.locator(".dashboard-property-image-status").isVisible());
+          const card = page.locator(".dashboard-property-card:visible").first();
+          assert.equal(await page.locator(".dashboard-property-card--featured:visible").count(), 1);
+          assert.ok(await card.locator(".publication-badge").isVisible());
+          assert.equal(await page.locator(".publication-badge").evaluateAll(nodes =>
+            nodes.some(node => node.scrollWidth > node.clientWidth + 1)), false);
           assert.ok(await card.locator("img").evaluate((image) => image.complete && image.naturalWidth > 0));
           const featureLayout = await card.evaluate((node) => {
             const cardRect = node.getBoundingClientRect();

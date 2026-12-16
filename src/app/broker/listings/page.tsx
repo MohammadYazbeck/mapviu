@@ -46,7 +46,7 @@ export default async function ListingsPage({ searchParams }: {
             href={`/broker/listings/${listing.id}`} locale={locale}
             imageSrc={listing.coverImageId ? `/api/broker/listings/${listing.id}/images/${listing.coverImageId}` : null}
             action={<QuickShareButton listingId={listing.id} title={listing.title}
-              publicationState={listing.publicationState} status={listing.status}
+              publicationState={listing.publicationState} version={listing.version} status={listing.status}
               hasPhoto={Boolean(listing.coverImageId)} dataVersion={listing.dataVersion}
               readOnly={access.state !== "active"} />} />)}
         </ul>}

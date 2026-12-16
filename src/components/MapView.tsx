@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MapContainer } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -68,7 +68,6 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
   const [data, setData] = useState<FeatureCollection<Geometry, ParcelProps> | null>(null);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [baseMap, setBaseMap] = useState<BaseMap>(DEFAULT_BASE_MAP);
-  const fallBackToStreet = useCallback(() => setBaseMap("street"), []);
   const [showParcels, setShowParcels] = useState(true);
   const [overlayTransform, setOverlayTransform] = useState(initialOverlayTransform);
   const [initialBounds, setInitialBounds] = useState<L.LatLngBounds | null>(null);
@@ -158,7 +157,7 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
         preferCanvas
         zoomControl={false}
       >
-        <BaseMapLayer baseMap={baseMap} onGoogleUnavailable={fallBackToStreet} />
+        <BaseMapLayer baseMap={baseMap} />
         <SearchControl data={transformedData} baseMap={baseMap} selectedIndex={activeSelection?.index ?? null} onSelect={selectParcel} />
         <BaseMapControl value={baseMap} onChange={setBaseMap} />
         {!activeSelection && <ParcelVisibilityToggle visible={showParcels} onChange={setShowParcels} />}

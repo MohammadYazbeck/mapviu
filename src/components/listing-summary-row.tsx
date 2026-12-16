@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/locale";
 import { t } from "@/lib/locale";
+import { PublicationBadge } from "@/components/publication-badge";
 
 export type ListingSummaryData = {
   id: string;
@@ -59,7 +60,7 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
   featured?: boolean;
 }) {
   const status = t(locale, listing.status[0].toUpperCase() + listing.status.slice(1));
-  const publication = t(locale, listing.publicationState[0].toUpperCase() + listing.publicationState.slice(1));
+  const publication = <PublicationBadge state={listing.publicationState} locale={locale} />;
   const facts = [
     listing.areaSquareMeters !== null ? `${listing.areaSquareMeters.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${locale === "ar" ? "م²" : "m²"}` : null,
     listing.bedrooms !== null ? `${listing.bedrooms} ${t(locale, "Bedrooms")}` : null,
@@ -73,9 +74,10 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
       <div className="dashboard-property-image relative overflow-hidden bg-[var(--ui-page)]">
         {imageSrc ? <Image src={imageSrc} alt="" fill unoptimized sizes="(max-width: 639px) 320px, 360px" className="object-cover" /> :
           <span className="flex h-full items-center justify-center px-2 text-center text-xs text-[var(--ui-text-secondary)]">{t(locale, "No photo")}</span>}
-        <span className="dashboard-property-image-status">{status}</span>
+        {featured && publication}
       </div>
       <div className="dashboard-property-body">
+        {!featured && publication}
         <div className="dashboard-property-heading">
           {headingLevel === 3 ? <h3 className="dashboard-property-title"><bdi>{listing.title}</bdi></h3> : <h2 className="dashboard-property-title"><bdi>{listing.title}</bdi></h2>}
           {listing.locationText && <p className="dashboard-property-location"><bdi>{listing.locationText}</bdi></p>}
@@ -90,7 +92,7 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
         <div className="dashboard-property-facts">
           <span>{t(locale, propertyLabels[listing.propertyType] ?? "Other")}</span>
           {facts.map((fact) => <span key={fact}>{fact}</span>)}
-          <span className={listing.publicationState === "draft" ? "dashboard-property-state--draft" : undefined}>{publication}</span>
+          <span>{status}</span>
         </div>
       </div>
     </Link>
@@ -106,10 +108,8 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
       <div className="min-w-0">
         {headingLevel === 3 ? <h3 className={titleClass}>{listing.title}</h3> : <h2 className={titleClass}>{listing.title}</h2>}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-semibold ${listing.status === "available" ? "bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]" : "bg-[var(--ui-page)] text-[var(--ui-text-secondary)]"}`}>
-            {status}
-          </span>
-          <span className={listing.publicationState === "draft" ? "font-semibold text-[var(--ui-warning)]" : "text-[var(--ui-text-secondary)]"}>{publication}</span>
+          {publication}
+          <span className="text-[var(--ui-text-secondary)]">{status}</span>
         </div>
         <p className="mt-2 line-clamp-2 text-xs text-[var(--ui-text-secondary)] sm:text-sm">
           {t(locale, propertyLabels[listing.propertyType] ?? "Other")}

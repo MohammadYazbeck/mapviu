@@ -9,6 +9,7 @@ import type { BrokerProfile } from "@/lib/broker-profile";
 import { extraFields } from "@/lib/listing-extras";
 import { areaInputValue, toDonums, toSquareMeters } from "@/lib/area";
 import { useLocale } from "@/components/locale-provider";
+import { PublicationBadge } from "@/components/publication-badge";
 import type { PropertyPin } from "@/components/property-pin-map";
 import type { ParcelCandidate } from "@/lib/parcel-catalog";
 import { uploadListingDocument } from "@/components/document-manager";
@@ -274,9 +275,12 @@ export function ListingForm({ initial, contactDefaults }: { initial?: Listing; c
 
   return <>
     {listing && <div className="mt-5 flex flex-wrap items-center gap-3 border-b border-[var(--ui-border)] pb-5">
-      <span className="rounded bg-[var(--ui-primary-subtle)] px-2 py-1 text-xs font-semibold text-[var(--ui-primary)]">{t(listing.status[0].toUpperCase() + listing.status.slice(1))}</span>
-      <span className="rounded bg-[var(--ui-accent-subtle)] px-2 py-1 text-xs font-semibold text-[var(--ui-warning)]">{t(listing.publicationState[0].toUpperCase() + listing.publicationState.slice(1))}</span>
+      <PublicationBadge state={listing.publicationState} locale={locale} />
+      <span className="text-sm">{t(listing.status[0].toUpperCase() + listing.status.slice(1))}</span>
       <span className="text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "آخر تحديث" : "Updated"} {listing.updatedAt} UTC</span>
+      {listing.status !== "archived" && <p className="basis-full text-sm text-[var(--ui-text-secondary)]">
+        {t(listing.publicationState === "draft" ? "This draft is private. Publish it before creating a client link." : "Only clients with a valid link can view this listing.")}
+      </p>}
     </div>}
     {initial?.dataVersion === 0 && <p className="mt-5 border-s-2 border-[var(--ui-accent)] ps-3 text-sm text-[var(--ui-warning)]">{locale === "ar" ? "عقار قديم: راجع الموقع والأسعار قبل الحفظ. لا يتم تحويل الدينار الأردني تلقائياً." : "Legacy listing: review its location and prices before saving. JOD is not converted automatically."}</p>}
     <form onSubmit={save} className="workspace-form mt-7 max-w-3xl space-y-8">
@@ -510,7 +514,7 @@ export function ListingForm({ initial, contactDefaults }: { initial?: Listing; c
     </form>
     {listing?.publicationState === "draft" && <section className="mt-8 max-w-3xl border-t border-[var(--ui-border)] pt-6">
       <h2 className="text-base font-semibold">{t("Publication")}</h2>
-      <p className="mt-2 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "أضف صورة واحدة على الأقل، ثم انشر العقار قبل إنشاء روابط للعملاء." : "Add at least one photo, then publish before creating client links."}</p>
+      <p className="mt-2 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "انشر العقار قبل إنشاء روابط للعملاء." : "Publish this listing before creating client links."}</p>
       <button type="button" disabled={busy} onClick={() => void publish()}
         className="mt-4 rounded-md border border-[var(--ui-primary)] px-4 py-2 text-sm font-semibold text-[var(--ui-primary)] disabled:opacity-60">{t("Publish listing")}</button>
     </section>}

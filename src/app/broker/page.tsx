@@ -112,7 +112,7 @@ export default async function BrokerPage() {
               listing={listing} locale={locale} headingLevel={3} href={`/broker/listings/${listing.id}`}
               imageSrc={listing.coverImageId ? `/api/broker/listings/${listing.id}/images/${listing.coverImageId}` : null}
               action={<QuickShareButton listingId={listing.id} title={listing.title} compact
-                publicationState={listing.publicationState} status={listing.status}
+                publicationState={listing.publicationState} version={listing.version} status={listing.status}
                 hasPhoto={Boolean(listing.coverImageId)} dataVersion={listing.dataVersion}
                 readOnly={access.state !== "active"} />} />)}</ul>}
         </section>

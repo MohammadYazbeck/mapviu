@@ -2,11 +2,13 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Share2, X } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import type { ShareLink } from "@/lib/share-service";
 
-export function QuickShareButton({ listingId, title, publicationState, status, hasPhoto, dataVersion, readOnly, compact = false }: {
+export function QuickShareButton({ listingId, title, publicationState, version, status, hasPhoto, dataVersion, readOnly, compact = false }: {
+  version: number;
   listingId: string;
   title: string;
   publicationState: string;
@@ -17,6 +19,9 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
   compact?: boolean;
 }) {
   const { t } = useLocale();
+  const router = useRouter();
+  const [publishedHere, setPublishedHere] = useState(false);
+  const needsPublish = publicationState === "draft" && !publishedHere;
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [busy, setBusy] = useState(false);
@@ -26,10 +31,11 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
 
   const unavailable = readOnly ? "Sharing is unavailable while your subscription is inactive."
     : status === "archived" ? "Restore this listing before sharing."
-    : publicationState !== "published" ? "Publish this listing after adding a photo to create a client link."
     : dataVersion === 0 ? "Review and save this listing before sharing."
     : !hasPhoto ? "Add at least one photo before sharing."
     : null;
+
+  const action = t(needsPublish && !unavailable ? "Publish and share" : "Share listing");
 
   function open() {
     setError("");
@@ -44,6 +50,18 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
     setError("");
     const data = new FormData(event.currentTarget);
     try {
+      if (needsPublish) {
+        const publish = await fetch(`/api/broker/listings/${listingId}/publish`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expectedVersion: version }),
+        });
+        if (!publish.ok) {
+          if (publish.status === 409) router.refresh();
+          throw new Error(t("Could not publish. Refresh and review the listing."));
+        }
+        setPublishedHere(true);
+      }
       const response = await fetch(`/api/broker/listings/${listingId}/shares`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -78,13 +96,18 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
   }
 
   return <>
-    <button type="button" onClick={open} aria-label={`${t("Share listing")}: ${title}`} title={t("Share listing")}
+    <button type="button" onClick={open} aria-label={`${action}: ${title}`} title={action}
       className={compact
         ? "inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--ui-border)] bg-white text-[var(--ui-text)] shadow-sm transition-colors hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)]"
         : "inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--ui-primary)] bg-white px-2.5 text-xs font-semibold text-[var(--ui-primary-hover)] transition-colors hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-accent)] sm:text-sm"}>
-      <Share2 size={compact ? 17 : 15} aria-hidden="true" />{!compact && t("Share listing")}
+      <Share2 size={compact ? 17 : 15} aria-hidden="true" />{!compact && action}
     </button>
-    <dialog ref={dialog} aria-labelledby={headingId} onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
+    <dialog ref={dialog} aria-labelledby={headingId}
+      onClose={() => {
+        // Refresh after dismissal so the draft filter cannot remove the newly created link.
+        if (publishedHere) router.refresh();
+      }}
+      onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}
       className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border border-[var(--ui-border)] bg-white p-0 text-[var(--ui-text)] shadow-xl backdrop:bg-[var(--ui-text)]/60">
       <div className="flex items-start justify-between gap-3 border-b border-[var(--ui-border)] px-4 py-4 sm:px-5">
         <div className="min-w-0">
@@ -116,6 +139,7 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
             </a>
           </div>
         </div> : <form onSubmit={(event) => void create(event)}>
+          {needsPublish && <p className="mb-4 text-sm text-[var(--ui-text-secondary)]">{t("Publishing enables client links. It does not make the listing public.")}</p>}
           <label className="block text-sm font-medium">{t("Expires after")}
             <select name="hours" defaultValue="168" className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm">
               <option value="1">{t("1 hour")}</option><option value="24">{t("1 day")}</option><option value="168">{t("7 days")}</option>
@@ -126,7 +150,7 @@ export function QuickShareButton({ listingId, title, publicationState, status, h
             <label className="flex min-h-12 items-center justify-between gap-3 text-sm font-medium"><span>{t("Show contact")}</span><input name="showContact" type="checkbox" defaultChecked className="h-4 w-4 accent-[var(--ui-primary)]" /></label>
           </div>
           <button disabled={busy} className="mt-5 min-h-11 w-full rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)] disabled:opacity-60">
-            {t(busy ? "Please wait..." : "Create link")}
+            {t(busy ? "Please wait..." : needsPublish ? "Publish and create link" : "Create link")}
           </button>
         </form>}
         {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}

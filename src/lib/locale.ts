@@ -58,7 +58,8 @@ const arabic: Record<string, string> = {
   "Could not create link.": "تعذر إنشاء الرابط.",
   "Sharing is unavailable while your subscription is inactive.": "المشاركة غير متاحة ما دام اشتراكك غير نشط.",
   "Restore this listing before sharing.": "استعد هذا العقار قبل مشاركته.",
-  "Publish this listing after adding a photo to create a client link.": "أضف صورة ثم انشر العقار لإنشاء رابط للعميل.",
+  "Publish and create link": "نشر العقار وإنشاء الرابط",
+  "Could not publish. Refresh and review the listing.": "تعذّر النشر. حدّث الصفحة وراجع العقار.",
   "Review and save this listing before sharing.": "راجع هذا العقار واحفظه قبل مشاركته.",
   "Add at least one photo before sharing.": "أضف صورة واحدة على الأقل قبل المشاركة.",
   "Reopen listing": "إعادة إتاحة العقار",
@@ -108,6 +109,12 @@ const arabic: Record<string, string> = {
   "Portfolio overview": "نظرة عامة على العقارات",
   "Total listings": "إجمالي العقارات",
   "Drafts": "المسودات",
+  "Link only": "بالرابط فقط",
+  "Private": "خاصة",
+  "Publish and share": "نشر ومشاركة",
+  "This draft is private. Publish it before creating a client link.": "هذه المسودة خاصة. انشر العقار أولاً لتتمكن من إنشاء رابط للعميل.",
+  "Only clients with a valid link can view this listing.": "لا يمكن للعملاء مشاهدة العقار إلا عبر رابط صالح.",
+  "Publishing enables client links. It does not make the listing public.": "النشر يتيح إنشاء روابط للعملاء ولا يعرض العقار للعامة.",
   "Recent listings": "أحدث العقارات",
   "View all listings": "عرض جميع العقارات",
   "Platform administration": "إدارة المنصة",
@@ -211,6 +218,8 @@ const arabic: Record<string, string> = {
   "System": "النظام",
   "Settings": "الإعدادات",
   "Loading Google satellite...": "جارٍ تحميل صور Google الفضائية...",
+  "Google satellite is unavailable.": "تعذّر تحميل صور Google الفضائية.",
+  "Retry": "إعادة المحاولة",
 };
 
 const arabicOverrides: Record<string, string> = {

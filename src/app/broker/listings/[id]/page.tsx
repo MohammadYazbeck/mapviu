@@ -6,6 +6,7 @@ import { getBrokerAccess } from "@/lib/broker-access";
 import { getListingForUser } from "@/lib/listing-service";
 import { BrokerHeader } from "@/components/broker-header";
 import { ListingForm } from "@/components/listing-form";
+import { PublicationBadge } from "@/components/publication-badge";
 import { PhotoManager } from "@/components/photo-manager";
 import { DocumentManager } from "@/components/document-manager";
 import { listListingDocuments } from "@/lib/listing-document-service";
@@ -42,7 +43,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       </div>
       {access.state === "expired" && <p className="mt-5 border-y border-[var(--ui-border)] py-4 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "انتهى الاشتراك. يمكنك عرض هذا العقار فقط، وتبقى روابط العملاء الحالية حتى انتهاء صلاحيتها." : "Subscription expired. This listing is read-only; existing client links continue until they expire."}</p>}
       {access.state === "active" ? <ListingForm initial={listing} /> : <dl className="mt-7 grid gap-4 border-y border-[var(--ui-border)] bg-white p-4 sm:grid-cols-2 sm:p-6">
-        <div><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Status")}</dt><dd>{listing.publicationState} | {listing.status}</dd></div>
+        <div><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Status")}</dt><dd className="flex flex-wrap items-center gap-2"><PublicationBadge state={listing.publicationState} locale={locale} />{t(locale, listing.status[0].toUpperCase() + listing.status.slice(1))}</dd></div>
         <div><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Offer")}</dt><dd>{t(locale, listing.offerType === "both" ? "Sale and rent" : listing.offerType === "share" ? "Share" : listing.offerType === "sale" ? "Sale" : "Rent")}</dd></div>
         <div><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Price")}</dt><dd>{listing.priceAmount?.toLocaleString() ?? t(locale, "On request")} {listing.currency ?? ""}</dd></div>
         <div><dt className="text-xs text-[var(--ui-text-secondary)]">{t(locale, "Area")}</dt><dd>{listing.areaSquareMeters ?? "-"} m2</dd></div>
