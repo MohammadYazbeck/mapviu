@@ -1,4 +1,4 @@
-import { createSatelliteSession, GoogleMapTilesError } from "@/lib/google-map-tiles";
+import { sharedSatelliteSession, GoogleMapTilesError, mapFailure } from "@/lib/google-map-tiles";
 import { auth } from "@/lib/auth";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     for (const [key, value] of requests) if (value.resetAt <= now) requests.delete(key);
   }
   if (current && current.resetAt > now) {
-    if (++current.count > 10) return new Response(null, { status: 429 });
+    if (++current.count > 10) return new Response(null, { status: mapFailure("session", new GoogleMapTilesError("Rate limit", 429)) });
   } else {
     requests.set(identity, { count: 1, resetAt: now + 60_000 });
   }
@@ -27,10 +27,10 @@ export async function POST(request: Request) {
   }
   if (language !== "ar" && language !== "en") return new Response(null, { status: 400 });
   try {
-    const session = await createSatelliteSession(language);
+    const session = await sharedSatelliteSession(language);
     return Response.json({ session }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    const status = error instanceof GoogleMapTilesError ? error.status : 502;
+    const status = mapFailure("session", error);
     const diagnostic = process.env.NODE_ENV !== "production" && error instanceof GoogleMapTilesError ? error.message : undefined;
     return Response.json({ error: "Google satellite is unavailable.", ...(diagnostic ? { diagnostic } : {}) },
       { status, headers: { "Cache-Control": "private, no-store" } });

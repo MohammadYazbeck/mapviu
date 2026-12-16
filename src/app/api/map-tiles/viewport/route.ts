@@ -1,4 +1,4 @@
-import { getSatelliteAttribution, GoogleMapTilesError } from "@/lib/google-map-tiles";
+import { getSatelliteAttribution, mapFailure } from "@/lib/google-map-tiles";
 import { auth } from "@/lib/auth";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     const copyright = await getSatelliteAttribution(bounds, session);
     return Response.json({ copyright }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
-    const status = error instanceof GoogleMapTilesError ? error.status : 502;
+    const status = mapFailure("viewport", error);
     return new Response(null, { status, headers: { "Cache-Control": "private, no-store" } });
   }
 }

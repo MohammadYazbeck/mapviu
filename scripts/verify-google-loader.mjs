@@ -17,6 +17,7 @@ try {
   await page.locator("form button").last().click();
   await page.waitForURL(origin + "/broker");
   let sessions = 0, credits = 0, street = 0, denied = false;
+  let blockTiles = false, blockCredits = false, tileRequests = 0;
   const tile = readFileSync("public/pwa-icon-192.png");
   let failedTile, recovered = false;
   await page.route("**/api/map-tiles/session", route => {
@@ -25,9 +26,11 @@ try {
     return sessions < 3 ? route.fulfill({ status: 502 }) : route.fulfill({ json: { session: "test" } });
   });
   await page.route("**/api/map-tiles/viewport?*", route =>
-    ++credits === 1 ? route.fulfill({ status: 502 }) : route.fulfill({ json: { copyright: "Test attribution" } }));
+    ++credits === 1 || blockCredits ? route.fulfill({ status: 502 }) : route.fulfill({ json: { copyright: "Test attribution" } }));
   await page.route("**/api/map-tiles/*/*/*?*", route => {
     const url = route.request().url();
+    tileRequests++;
+    if (blockTiles) return route.fulfill({ status: 403 });
     if (!failedTile) {
       failedTile = url;
       return route.fulfill({ status: 502 });
@@ -43,9 +46,7 @@ try {
   const google = page.getByRole("button", { name: "Google", exact: true });
   const loader = page.getByText("Loading Google satellite...");
   await loader.waitFor();
-  await page.locator(".leaflet-control-attribution").getByText("Test attribution", { exact: false }).or(
-    page.locator(".leaflet-control-attribution").filter({ hasText: "Test attribution" })
-  ).first().waitFor();
+  await page.locator(".leaflet-control-attribution").filter({ hasText: "Test attribution" }).waitFor();
   await loader.waitFor({ state: "hidden" });
   assert.equal(sessions, 3);
   assert.equal(street, 0);
@@ -62,6 +63,42 @@ try {
   await retry.click();
   await page.locator(".leaflet-control-attribution").filter({ hasText: "Test attribution" }).waitFor();
   assert.equal(sessions, 5);
+  const switchStreet = page.getByRole("button", { name: "Street", exact: true });
+  await switchStreet.click();
+  blockCredits = true;
+  await google.click();
+  await retry.waitFor();
+  assert.equal(sessions, 6, "Attribution failure must not start another session");
+  assert.ok(await page.locator(".leaflet-tile-pane img.leaflet-tile-loaded").count() > 0);
+  blockCredits = false;
+  const loadedTiles = tileRequests;
+  await retry.click();
+  await page.locator(".leaflet-control-attribution").filter({ hasText: "Test attribution" }).waitFor();
+  assert.equal(tileRequests, loadedTiles);
+  assert.equal(sessions, 6);
+  await switchStreet.click();
+  blockTiles = true;
+  await google.click();
+  await retry.waitFor();
+  const before = tileRequests;
+  await page.waitForTimeout(1000);
+  assert.equal(tileRequests, before, "Denied tiles must not cause retry storms");
+  assert.equal(sessions, 7);
+  blockTiles = false;
+  await retry.click();
+  await loader.waitFor({ state: "hidden" });
+  await page.locator(".leaflet-tile-pane img.leaflet-tile-loaded").first().waitFor();
+  await switchStreet.click();
+  await page.route("**/api/map-tiles/session", async route => {
+    await new Promise(resolve => setTimeout(resolve, 600));
+    await route.fulfill({ json: { session: "late" } });
+  });
+  await google.click();
+  await loader.waitFor();
+  await switchStreet.click();
+  await page.waitForTimeout(800);
+  assert.equal(await loader.count(), 0);
+  assert.equal(await switchStreet.getAttribute("aria-pressed"), "true");
   console.log("Google loader, session, tile and attribution retries, manual Street and recovery passed.");
 } finally {
   await browser.close();

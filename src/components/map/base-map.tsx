@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { SatelliteGrid } from "./satellite-grid";
 import { LoaderCircle } from "lucide-react";
 import { TileLayer, useMap } from "react-leaflet";
 import type { BaseMap } from "./types";
@@ -8,13 +9,19 @@ import { useLocale } from "@/components/locale-provider";
 
 export const DEFAULT_BASE_MAP: BaseMap = "google";
 
-function MapNotice({ retry }: { retry?: () => void }) {
+const failureMessages = {
+  session: "Could not start Google satellite.",
+  viewport: "Could not load Google map credits.",
+  tiles: "Some satellite images could not load.",
+};
+
+function MapNotice({ retry, reason }: { retry?: () => void; reason?: keyof typeof failureMessages }) {
   const { t, locale } = useLocale();
   return (
     <div role="status" data-map-ui data-pin-map-ui dir={locale === "ar" ? "rtl" : "ltr"}
       className="absolute left-1/2 top-1/2 z-[900] flex w-max max-w-[85%] -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-lg bg-white px-4 py-3 text-sm font-medium text-[var(--ui-text)] shadow-md">
       {retry ? <>
-        {t("Google satellite is unavailable.")}
+        {t(reason ? failureMessages[reason] : "Google satellite is unavailable.")}
         <button type="button" className="min-h-10 shrink-0 rounded-md bg-[var(--ui-primary)] px-3 text-white"
           onClick={event => { event.stopPropagation(); retry(); }}>{t("Retry")}</button>
       </> : <>
@@ -27,60 +34,66 @@ function MapNotice({ retry }: { retry?: () => void }) {
 
 function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void }) {
   const { locale } = useLocale();
-  const [attempt, setAttempt] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const fail = useCallback((permanent = false) => {
-    if (permanent || attempt >= 2) {
-      setFailed(true);
-      onUnavailable?.();
-    } else {
-      setAttempt(attempt + 1);
-    }
-  }, [attempt, onUnavailable]);
-  if (failed) return <MapNotice retry={() => { setAttempt(0); setFailed(false); }} />;
-  return <SatelliteAttempt key={locale + attempt} attempt={attempt} fail={fail} />;
-}
-
-function SatelliteAttempt({ attempt, fail }: { attempt: number; fail: (permanent?: boolean) => void }) {
-  const { locale } = useLocale();
   const map = useMap();
-  const [session, setSession] = useState<string | null>(null);
+  const [session, setSession] = useState("");
   const [attribution, setAttribution] = useState("");
-  const [hasTiles, setHasTiles] = useState(false);
-  const tileRetries = useRef(new Map<HTMLImageElement, number>());
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const response = await fetch("/api/map-tiles/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ language: locale }),
-          signal: controller.signal,
-        });
-        if (!response.ok) return fail(response.status >= 400 && response.status < 500);
-        const payload = await response.json();
-        if (!payload.session) return fail();
-        setSession(payload.session);
-      } catch {
-        if (!controller.signal.aborted) fail();
-      }
-    }, attempt === 0 ? 0 : 500 * attempt);
-    const retries = tileRetries.current;
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-      retries.forEach(id => clearTimeout(id));
-      retries.clear();
-    };
-  }, [attempt, fail, locale]);
+  const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<"session" | "tiles" | null>(null);
+  const [creditError, setCreditError] = useState(false);
+  const [creditRetry, setCreditRetry] = useState(0);
+  const [retry, setRetry] = useState(0);
 
-  const ready = hasTiles && Boolean(attribution);
   useEffect(() => {
-    if (ready) return;
-    const timeout = window.setTimeout(() => fail(), 15000);
-    return () => clearTimeout(timeout);
-  }, [ready, fail]);
+    if (failure || creditError) onUnavailable?.();
+  }, [failure, creditError, onUnavailable]);
+
+  useEffect(() => {
+    if (session) return;
+    const controller = new AbortController();
+    const start = async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (controller.signal.aborted) return;
+        try {
+          const response = await fetch("/api/map-tiles/session", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ language: locale }),
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+          });
+          if (response.status >= 400 && response.status < 500) break;
+          if (!response.ok) throw Error();
+          const payload = await response.json();
+          if (!payload.session) throw Error();
+          if (!controller.signal.aborted) setSession(payload.session);
+          return;
+        } catch {
+          if (controller.signal.aborted) return;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+        }
+      }
+      if (!controller.signal.aborted) setFailure("session");
+    };
+    const timer = setTimeout(start, 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [locale, retry, session]);
+
+  useEffect(() => {
+    if (!session) return;
+    const layer = new SatelliteGrid(session);
+    const check = () => {
+      if (layer.isLoading()) return;
+      const missing = layer.hasMissingTiles(map);
+      setLoaded(true);
+      setFailure(missing ? "tiles" : null);
+    };
+    layer.on("load", check);
+    map.on("moveend", check);
+    layer.addTo(map);
+    return () => {
+      map.off("moveend", check);
+      layer.off("load", check);
+      layer.remove();
+    };
+  }, [map, session, retry]);
 
   useEffect(() => {
     if (!session) return;
@@ -104,19 +117,24 @@ function SatelliteAttempt({ attempt, fail }: { attempt: number; fail: (permanent
           west: String(east - west >= 360 ? -180 : wrap(west)),
           east: String(east - west >= 360 ? 180 : wrap(east)),
         });
-        fetch(`/api/map-tiles/viewport?${query}`, { signal: controller.signal })
+        fetch(`/api/map-tiles/viewport?${query}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) })
           .then((response) => {
+            if (signal.aborted) return;
+            if (response.status >= 400 && response.status < 500) return null;
             if (!response.ok) throw new Error("Attribution unavailable");
             return response.json() as Promise<{ copyright?: string }>;
           })
           .then((payload) => {
+            if (signal.aborted) return;
+            if (!payload) return setCreditError(true);
             if (!payload.copyright) throw new Error("Attribution unavailable");
-            if (!signal.aborted) setAttribution(payload.copyright);
+            setAttribution(payload.copyright);
+            setCreditError(false);
           })
           .catch(() => {
             if (signal.aborted) return;
             if (!retry) refresh(true);
-            else fail();
+            else setCreditError(true);
           });
       }, retry ? 600 : 150);
     };
@@ -128,7 +146,7 @@ function SatelliteAttempt({ attempt, fail }: { attempt: number; fail: (permanent
       if (timer) clearTimeout(timer);
       controller?.abort();
     };
-  }, [map, fail, session]);
+  }, [map, creditRetry, session]);
 
   useEffect(() => {
     if (!attribution) return;
@@ -139,33 +157,23 @@ function SatelliteAttempt({ attempt, fail }: { attempt: number; fail: (permanent
     return () => { map.attributionControl.removeAttribution(escaped); };
   }, [attribution, map]);
 
-  return <>
-    {!ready && <MapNotice />}
-    {session && <TileLayer
-      key={session}
-      attribution="Google Maps"
-      url={`/api/map-tiles/{z}/{x}/{y}?session=${encodeURIComponent(session)}`}
-      maxZoom={22}
-      keepBuffer={1}
-      updateWhenIdle
-      updateWhenZooming={false}
-      eventHandlers={{
-        tileload: () => setHasTiles(true),
-        tileerror: ({ tile }) => {
-          // A single missing tile must not replace the entire satellite layer.
-          if (!(tile instanceof HTMLImageElement) || tile.dataset.retried) return;
-          tile.dataset.retried = "1";
-          tileRetries.current.set(tile, window.setTimeout(() => {
-            tileRetries.current.delete(tile);
-            if (tile.isConnected) tile.src = tile.src;
-          }, 600));
-        },
-      }}
-    />}
-  </>;
+  if (failure) return <MapNotice reason={failure} retry={() => {
+    setFailure(null);
+    setCreditError(false);
+    setLoaded(false);
+    setSession("");
+    setAttribution("");
+    setRetry(value => value + 1);
+  }} />;
+  if (creditError) return <MapNotice reason="viewport" retry={() => {
+    setCreditError(false);
+    setCreditRetry(value => value + 1);
+  }} />;
+  return loaded && attribution ? null : <MapNotice />;
 }
 
 export function BaseMapLayer({ baseMap, onGoogleUnavailable }: { baseMap: BaseMap; onGoogleUnavailable?: () => void }) {
+  const { locale } = useLocale();
   if (baseMap === "street") {
     return (
       <TileLayer
@@ -180,7 +188,7 @@ export function BaseMapLayer({ baseMap, onGoogleUnavailable }: { baseMap: BaseMa
   }
 
   if (baseMap === "google") {
-    return <GoogleSatelliteLayer onUnavailable={onGoogleUnavailable} />;
+    return <GoogleSatelliteLayer key={locale} onUnavailable={onGoogleUnavailable} />;
   }
 
   return null;

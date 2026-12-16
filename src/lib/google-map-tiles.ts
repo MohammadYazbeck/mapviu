@@ -6,6 +6,17 @@ export class GoogleMapTilesError extends Error {
   }
 }
 
+function providerStatus(status: number) {
+  return status === 401 || status === 403 ? 403 : status === 429 ? 429 : 502;
+}
+
+export function mapFailure(stage: "session" | "viewport" | "tile", cause: unknown) {
+  const status = cause instanceof GoogleMapTilesError ? cause.status : 502;
+  // Never log upstream URLs, which contain credentials and viewport coordinates.
+  console.warn("[map-tiles]", stage, status, cause instanceof Error ? cause.name : "unknown");
+  return status;
+}
+
 function configuration() {
   const key = process.env.GOOGLE_MAP_TILES_API_KEY?.trim();
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -62,7 +73,7 @@ export async function createSatelliteSession(language: "ar" | "en", fetcher: typ
       : typeof body?.error?.status === "string" ? body.error.status : "";
     const safeReason = `${reason}${typeof detail === "string" ? ` [${detail}]` : ""}`
       .replaceAll(key, "[redacted]").replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]").slice(0, 240);
-    throw new GoogleMapTilesError(`Google satellite session failed (HTTP ${response.status}${safeReason ? `: ${safeReason}` : ""}).`);
+    throw new GoogleMapTilesError(`Google satellite session failed (HTTP ${response.status}${safeReason ? `: ${safeReason}` : ""}).`, providerStatus(response.status));
   }
   const data = await response.json() as { session?: unknown; expiry?: unknown };
   const expiresAt = Number(data.expiry) * 1000;
@@ -74,6 +85,23 @@ export async function createSatelliteSession(language: "ar" | "en", fetcher: typ
   return `${payload}.${signature(payload, secret)}`;
 }
 
+// A Google session describes display settings, not a broker. Keep only the two
+// language variants in memory, and coalesce concurrent requests for the same one.
+const sessions = new Map<string, { token: Promise<string>; until: number }>();
+export function sharedSatelliteSession(language: "ar" | "en", fetcher: typeof fetch = fetch, now = Date.now()) {
+  const cached = sessions.get(language);
+  if (cached && cached.until > now) return cached.token;
+  const entry = { token: createSatelliteSession(language, fetcher, now), until: now + 600_000 };
+  sessions.set(language, entry);
+  entry.token.then(signed => {
+    const { expiresAt } = JSON.parse(Buffer.from(signed.split(".")[0], "base64url").toString("utf8"));
+    entry.until = Math.min(entry.until, expiresAt - 30_000);
+  }, () => {
+    if (sessions.get(language) === entry) sessions.delete(language);
+  });
+  return entry.token;
+}
+
 export async function getSatelliteTile(z: number, x: number, y: number, session: string, fetcher: typeof fetch = fetch, now = Date.now()) {
   const { key, secret } = configuration();
   if (!Number.isInteger(z) || z < 0 || z > 22 || !Number.isInteger(x) || !Number.isInteger(y) ||
@@ -83,7 +111,7 @@ export async function getSatelliteTile(z: number, x: number, y: number, session:
   const token = readSession(session, secret, now);
   const url = `https://tile.googleapis.com/v1/2dtiles/${z}/${x}/${y}?session=${encodeURIComponent(token)}&key=${encodeURIComponent(key)}`;
   const response = await fetcher(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
-  if (!response.ok) throw new GoogleMapTilesError("Google satellite tile is unavailable.");
+  if (!response.ok) throw new GoogleMapTilesError("Google satellite tile is unavailable.", providerStatus(response.status));
   const contentType = response.headers.get("content-type")?.split(";")[0]?.trim();
   if (contentType !== "image/png" && contentType !== "image/jpeg") {
     throw new GoogleMapTilesError("Google satellite returned an invalid tile.");
@@ -116,7 +144,7 @@ export async function getSatelliteAttribution(
     url.searchParams.set(name, String(value));
   }
   const response = await fetcher(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
-  if (!response.ok) throw new GoogleMapTilesError("Google satellite attribution is unavailable.");
+  if (!response.ok) throw new GoogleMapTilesError("Google satellite attribution is unavailable.", providerStatus(response.status));
   const data = await response.json() as { copyright?: unknown };
   if (typeof data.copyright !== "string" || !data.copyright.trim() || data.copyright.length > 500) {
     throw new GoogleMapTilesError("Google satellite returned invalid attribution.");

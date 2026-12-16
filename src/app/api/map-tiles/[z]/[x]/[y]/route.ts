@@ -1,4 +1,4 @@
-import { getSatelliteTile, GoogleMapTilesError } from "@/lib/google-map-tiles";
+import { getSatelliteTile, mapFailure } from "@/lib/google-map-tiles";
 import { auth } from "@/lib/auth";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
@@ -25,7 +25,7 @@ export async function GET(request: Request, context: { params: Promise<{ z: stri
   try {
     return await getSatelliteTile(Number(z), Number(x), Number(y), session);
   } catch (error) {
-    const status = error instanceof GoogleMapTilesError ? error.status : 502;
+    const status = mapFailure("tile", error);
     return new Response(null, { status, headers: { "Cache-Control": "private, no-store" } });
   }
 }

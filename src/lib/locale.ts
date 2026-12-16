@@ -219,6 +219,9 @@ const arabic: Record<string, string> = {
   "Settings": "الإعدادات",
   "Loading Google satellite...": "جارٍ تحميل صور Google الفضائية...",
   "Google satellite is unavailable.": "تعذّر تحميل صور Google الفضائية.",
+  "Could not start Google satellite.": "تعذّر بدء جلسة خرائط Google.",
+  "Could not load Google map credits.": "تعذّر تحميل معلومات حقوق خريطة Google.",
+  "Some satellite images could not load.": "تعذّر تحميل بعض صور الأقمار الصناعية.",
   "Retry": "إعادة المحاولة",
 };
 

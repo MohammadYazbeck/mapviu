@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSatelliteSession, getSatelliteAttribution, getSatelliteTile, GoogleMapTilesError } from "../src/lib/google-map-tiles";
+import { createSatelliteSession, sharedSatelliteSession, getSatelliteAttribution, getSatelliteTile, GoogleMapTilesError } from "../src/lib/google-map-tiles";
 
 process.env.GOOGLE_MAP_TILES_API_KEY = "server-tile-key";
 process.env.BETTER_AUTH_SECRET = "a".repeat(64);
@@ -30,6 +30,22 @@ test("tile sessions keep the API key on the server and preserve display options"
   assert.equal(tile.headers.get("content-type"), "image/png");
   assert.equal(tile.headers.get("cache-control"), "private, max-age=120");
   assert.deepEqual(new Uint8Array(await tile.arrayBuffer()), new Uint8Array([1, 2, 3]));
+});
+
+test("session reuse coalesces requests, expires early and never caches failures", async () => {
+  let calls = 0;
+  const fetcher = async () => {
+    calls++;
+    if (calls === 1) return Response.json({}, { status: 403 });
+    return Response.json({ session: "token-" + calls, expiry: String(expiry) });
+  };
+  await assert.rejects(sharedSatelliteSession("ar", fetcher, now), { status: 403 });
+  const [a, b] = await Promise.all([sharedSatelliteSession("ar", fetcher, now), sharedSatelliteSession("ar", fetcher, now)]);
+  assert.equal(a, b);
+  assert.equal(await sharedSatelliteSession("ar", fetcher, now + 5000), a);
+  assert.equal(calls, 2);
+  assert.notEqual(await sharedSatelliteSession("en", fetcher, now), a);
+  assert.notEqual(await sharedSatelliteSession("ar", fetcher, now + 31000), a);
 });
 
 test("Google errors expose a useful reason without exposing the API key", async () => {
