@@ -89,6 +89,13 @@ test("viewport attribution comes from Google for the visible bounds", async () =
     return Response.json({ copyright: "Map data Google Maps, provider" });
   }, now);
   assert.equal(copyright, "Map data Google Maps, provider");
+  const overview = { north: 33.6, south: 33.4, east: 36.2, west: 36, zoom: 12 };
+  assert.equal(await getSatelliteAttribution(overview, session,
+    async () => Response.json({ copyright: "", maxZoomRects: [] }), now), "");
+  for (const body of [{}, { copyright: null }, { copyright: 42 }]) {
+    await assert.rejects(getSatelliteAttribution(overview, session, async () => Response.json(body), now),
+      (error) => error instanceof GoogleMapTilesError && error.status === 502);
+  }
   await assert.rejects(getSatelliteAttribution({
     north: 33.4, south: 33.6, east: 36.2, west: 36.0, zoom: 14,
   }, session, async () => { throw new Error("must not reach Google"); }, now),

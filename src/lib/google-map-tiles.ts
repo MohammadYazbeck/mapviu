@@ -146,8 +146,9 @@ export async function getSatelliteAttribution(
   const response = await fetcher(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
   if (!response.ok) throw new GoogleMapTilesError("Google satellite attribution is unavailable.", providerStatus(response.status));
   const data = await response.json() as { copyright?: unknown };
-  if (typeof data.copyright !== "string" || !data.copyright.trim() || data.copyright.length > 500) {
+  // Google can return an empty string when a zoom has no additional credits.
+  if (typeof data?.copyright !== "string" || data.copyright.length > 500) {
     throw new GoogleMapTilesError("Google satellite returned invalid attribution.");
   }
-  return data.copyright;
+  return data.copyright.trim();
 }

@@ -36,7 +36,8 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
   const { locale } = useLocale();
   const map = useMap();
   const [session, setSession] = useState("");
-  const [attribution, setAttribution] = useState("");
+  // null means pending; "" means only the grid's Google Maps attribution applies.
+  const [attribution, setAttribution] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failure, setFailure] = useState<"session" | "tiles" | null>(null);
   const [creditError, setCreditError] = useState(false);
@@ -103,7 +104,7 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
         }
         reason = "invalid-response";
         const data = await response.json();
-        if (typeof data?.copyright !== "string" || !data.copyright.trim()) throw new Error();
+        if (typeof data?.copyright !== "string") throw new Error();
         if (signal.aborted) return;
         setAttribution(data.copyright);
         setCreditError(false);
@@ -187,14 +188,14 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
     setCreditError(false);
     setLoaded(false);
     setSession("");
-    setAttribution("");
+    setAttribution(null);
     setRetry(value => value + 1);
   }} />;
   if (creditError) return <MapNotice reason="viewport" retry={() => {
     setCreditError(false);
     setCreditRetry(value => value + 1);
   }} />;
-  return loaded && attribution ? null : <MapNotice />;
+  return loaded && attribution !== null ? null : <MapNotice />;
 }
 
 export function BaseMapLayer({ baseMap, onGoogleUnavailable }: { baseMap: BaseMap; onGoogleUnavailable?: () => void }) {

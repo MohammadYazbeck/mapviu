@@ -25,8 +25,9 @@ try {
     if (denied) return route.fulfill({ status: 429 });
     return sessions < 3 ? route.fulfill({ status: 502 }) : route.fulfill({ json: { session: "test" } });
   });
+  let copyright = "Test attribution";
   await page.route("**/api/map-tiles/viewport?*", route =>
-    ++credits === 1 || blockCredits ? route.fulfill({ status: 502 }) : route.fulfill({ json: { copyright: "Test attribution" } }));
+    ++credits === 1 || blockCredits ? route.fulfill({ status: 502 }) : route.fulfill({ json: { copyright } }));
   await page.route("**/api/map-tiles/*/*/*?*", route => {
     const url = route.request().url();
     tileRequests++;
@@ -76,6 +77,18 @@ try {
   await page.locator(".leaflet-control-attribution").filter({ hasText: "Test attribution" }).waitFor();
   assert.equal(tileRequests, loadedTiles);
   assert.equal(sessions, 6);
+  copyright = "";
+  const attribution = page.locator(".leaflet-control-attribution");
+  await page.mouse.move(180, 400);
+  await page.mouse.wheel(0, -180);
+  await attribution.filter({ hasText: "Test attribution" }).waitFor({ state: "hidden" });
+  assert.match(await attribution.innerText(), /Google Maps/);
+  assert.equal(await retry.count(), 0);
+  assert.equal(await loader.count(), 0);
+  copyright = "Test attribution";
+  await page.mouse.wheel(0, 180);
+  await attribution.filter({ hasText: "Test attribution" }).waitFor();
+  assert.equal(sessions, 6);
   await switchStreet.click();
   blockTiles = true;
   await google.click();
@@ -85,9 +98,14 @@ try {
   assert.equal(tileRequests, before, "Denied tiles must not cause retry storms");
   assert.equal(sessions, 7);
   blockTiles = false;
+  copyright = "";
+  const previousCredits = credits;
   await retry.click();
   await loader.waitFor({ state: "hidden" });
   await page.locator(".leaflet-tile-pane img.leaflet-tile-loaded").first().waitFor();
+  assert.equal(credits, previousCredits + 1);
+  assert.match(await attribution.innerText(), /Google Maps/);
+  assert.equal(await retry.count(), 0);
   await switchStreet.click();
   await page.route("**/api/map-tiles/session", async route => {
     await new Promise(resolve => setTimeout(resolve, 600));
