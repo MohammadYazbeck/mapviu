@@ -7,14 +7,20 @@ export async function GET(request: Request) {
   const user = await auth.api.getSession({ headers: request.headers });
   if (!user) return new Response(null, { status: 401, headers: { "Cache-Control": "private, no-store" } });
   if (request.headers.get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403 });
-  const identity = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const identity = user.user.id;
   const now = Date.now();
   const current = requests.get(identity);
   if (requests.size > 1000) {
     for (const [key, value] of requests) if (value.resetAt <= now) requests.delete(key);
   }
   if (current && current.resetAt > now) {
-    if (++current.count > 60) return new Response(null, { status: 429 });
+    if (++current.count > 60) {
+      if (current.count === 61) console.warn("[map-tiles] viewport 429 AccountLimit");
+      return new Response(null, { status: 429, headers: {
+        "Retry-After": String(Math.ceil((current.resetAt - now) / 1000)),
+        "Cache-Control": "private, no-store",
+      } });
+    }
   } else {
     requests.set(identity, { count: 1, resetAt: now + 60_000 });
   }

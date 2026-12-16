@@ -76,6 +76,84 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
     return () => { clearTimeout(timer); controller.abort(); };
   }, [locale, retry, session]);
 
+  // Start credits before Leaflet queues the first screen of images.
+  useEffect(() => {
+    if (!session) return;
+    let controller: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let currentQuery = "";
+
+    async function requestCredits(query: string, signal: AbortSignal, attempt = 0) {
+      let delay = 800;
+      let retryable = true;
+      let reason = "network";
+      try {
+        const response = await fetch(`/api/map-tiles/viewport?${query}`, {
+          priority: "high",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        });
+        if (!response.ok) {
+          reason = String(response.status);
+          retryable = response.status >= 500 || response.status === 408 || response.status === 429;
+          if (response.status === 429) {
+            const seconds = Number(response.headers.get("Retry-After"));
+            delay = seconds > 0 && seconds <= 60 ? seconds * 1000 + 100 : 3000;
+          }
+          throw new Error();
+        }
+        reason = "invalid-response";
+        const data = await response.json();
+        if (typeof data?.copyright !== "string" || !data.copyright.trim()) throw new Error();
+        if (signal.aborted) return;
+        setAttribution(data.copyright);
+        setCreditError(false);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (retryable && !attempt) {
+          timer = setTimeout(() => void requestCredits(query, signal, attempt + 1), delay);
+          return;
+        }
+        currentQuery = "";
+        console.warn("[map-tiles] viewport", error instanceof Error && error.name === "TimeoutError" ? "timeout" : reason);
+        setCreditError(true);
+      }
+    }
+
+    const refresh = () => {
+      const bounds = map.getBounds();
+      const wrap = (longitude: number) => ((longitude + 180) % 360 + 360) % 360 - 180;
+      const west = bounds.getWest();
+      const east = bounds.getEast();
+      const query = new URLSearchParams({
+        session,
+        zoom: String(Math.floor(map.getZoom())),
+        north: String(Math.min(bounds.getNorth(), 89.999)),
+        south: String(Math.max(bounds.getSouth(), -89.999)),
+        west: String(east - west >= 360 ? -180 : wrap(west)),
+        east: String(east - west >= 360 ? 180 : wrap(east)),
+      }).toString();
+      if (query === currentQuery) return;
+      currentQuery = query;
+      clearTimeout(timer);
+      controller?.abort();
+      controller = new AbortController();
+      void requestCredits(query, controller.signal);
+    };
+    let moveTimer: ReturnType<typeof setTimeout> | undefined;
+    const moved = () => {
+      clearTimeout(moveTimer);
+      moveTimer = setTimeout(refresh, 300);
+    };
+    map.on("moveend", moved);
+    refresh();
+    return () => {
+      map.off("moveend", moved);
+      clearTimeout(moveTimer);
+      clearTimeout(timer);
+      controller?.abort();
+    };
+  }, [map, creditRetry, session]);
+
   useEffect(() => {
     if (!session) return;
     const layer = new SatelliteGrid(session);
@@ -94,59 +172,6 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
       layer.remove();
     };
   }, [map, session, retry]);
-
-  useEffect(() => {
-    if (!session) return;
-    let controller: AbortController | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const refresh = (retry = false) => {
-      if (timer) clearTimeout(timer);
-      controller?.abort();
-      timer = setTimeout(() => {
-        controller = new AbortController();
-        const { signal } = controller;
-        const bounds = map.getBounds();
-        const wrap = (longitude: number) => ((longitude + 180) % 360 + 360) % 360 - 180;
-        const west = bounds.getWest();
-        const east = bounds.getEast();
-        const query = new URLSearchParams({
-          session,
-          zoom: String(Math.floor(map.getZoom())),
-          north: String(Math.min(bounds.getNorth(), 89.999)),
-          south: String(Math.max(bounds.getSouth(), -89.999)),
-          west: String(east - west >= 360 ? -180 : wrap(west)),
-          east: String(east - west >= 360 ? 180 : wrap(east)),
-        });
-        fetch(`/api/map-tiles/viewport?${query}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) })
-          .then((response) => {
-            if (signal.aborted) return;
-            if (response.status >= 400 && response.status < 500) return null;
-            if (!response.ok) throw new Error("Attribution unavailable");
-            return response.json() as Promise<{ copyright?: string }>;
-          })
-          .then((payload) => {
-            if (signal.aborted) return;
-            if (!payload) return setCreditError(true);
-            if (!payload.copyright) throw new Error("Attribution unavailable");
-            setAttribution(payload.copyright);
-            setCreditError(false);
-          })
-          .catch(() => {
-            if (signal.aborted) return;
-            if (!retry) refresh(true);
-            else setCreditError(true);
-          });
-      }, retry ? 600 : 150);
-    };
-    const moved = () => refresh();
-    map.on("moveend", moved);
-    refresh();
-    return () => {
-      map.off("moveend", moved);
-      if (timer) clearTimeout(timer);
-      controller?.abort();
-    };
-  }, [map, creditRetry, session]);
 
   useEffect(() => {
     if (!attribution) return;

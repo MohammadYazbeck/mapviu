@@ -52,8 +52,35 @@ try {
     assert.match(tile.headers()["content-type"] ?? "", /^image\/(png|jpeg)$/);
     console.log("Google satellite session and tile verified through the local server.");
   }
+  if (process.argv.includes("--credits")) {
+    const calls = [];
+    let status = 429;
+    let attempts = 0;
+    await page.route("**/api/map-tiles/**", route => {
+      const path = new URL(route.request().url()).pathname.split("/")[3];
+      calls.push(path);
+      if (path === "session") return route.fulfill({ json: { session: "test" } });
+      if (path === "viewport") {
+        if (++attempts === 1) return route.fulfill({ status, headers: { "Retry-After": "1" } });
+        return route.fulfill({ json: { copyright: "Test credits" } });
+      }
+      return route.fulfill({ contentType: "image/png", body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") });
+    });
+    for (status of [429, 502]) {
+      attempts = 0;
+      calls.length = 0;
+      await page.goto(origin);
+      await page.locator(".leaflet-control-attribution").filter({ hasText: "Test credits" }).waitFor({ timeout: 10000 });
+      assert.deepEqual(calls.slice(0, 2), ["session", "viewport"]);
+      assert.equal(calls.filter(path => path === "session").length, 1);
+      assert.equal(attempts, 2);
+      assert.ok(calls.some(path => /^\d+$/.test(path)));
+      console.log("Credits recovered from", status, "without restarting satellite.");
+    }
+  }
   await page.goto(origin);
-  await page.getByText("Parcel Map").waitFor();
+  await page.locator(".leaflet-container").waitFor();
   console.log("Map access verified: public landing, protected parcel data, signed-in broker map.");
   await context.close();
 } finally {
