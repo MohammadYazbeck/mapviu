@@ -26,7 +26,7 @@ export function BrokerProfileForm({ initial, fallbackName, readOnly }: {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save profile."); }
     finally { setBusy(false); }
   }
-  return <form onSubmit={save} className="workspace-form mt-8 grid max-w-2xl gap-5 sm:grid-cols-2">
+  return <form onSubmit={save} className="workspace-form grid gap-4 sm:grid-cols-2">
     <label className="text-sm font-medium">{t("Name")}<input required disabled={readOnly} name="contactName" minLength={2} maxLength={120} defaultValue={initial?.contactName ?? fallbackName} className={inputClass} /></label>
     <label className="text-sm font-medium">{t("Phone")}<input required disabled={readOnly} name="contactPhone" type="tel" minLength={5} maxLength={40} defaultValue={initial?.contactPhone ?? ""} className={inputClass} /></label>
     <label className="text-sm font-medium">{t("WhatsApp (optional)")}<input disabled={readOnly} name="contactWhatsapp" type="tel" maxLength={40} defaultValue={initial?.contactWhatsapp ?? ""} className={inputClass} /></label>

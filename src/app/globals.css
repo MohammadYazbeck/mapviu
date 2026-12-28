@@ -193,7 +193,7 @@ html[dir="rtl"] body { font-family: var(--font-arabic), Tahoma, Arial, sans-seri
 
 @media (max-width: 1023px) {
   body:has(.mobile-app-nav) main {
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--mobile-nav-height) + 32px);
   }
 }
 

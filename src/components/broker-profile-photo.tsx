@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { ChangeEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Trash2, UserRound } from "lucide-react";
+import { Camera, Trash2, UserRound } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 
-export function BrokerProfilePhoto({ initialPhotoId, readOnly, endpoint = "/api/broker/profile/photo", framed = true, accountIdentity }: {
+export function BrokerProfilePhoto({ initialPhotoId, readOnly, endpoint = "/api/broker/profile/photo", framed = true, accountIdentity, coverAction }: {
+  coverAction?: React.ReactNode;
   initialPhotoId: string | null; readOnly: boolean; endpoint?: string; framed?: boolean;
   accountIdentity?: { name: string; email: string };
 }) {
@@ -63,22 +64,28 @@ export function BrokerProfilePhoto({ initialPhotoId, readOnly, endpoint = "/api/
     aria-label={accountIdentity ? t("Profile photo") : undefined} aria-labelledby={accountIdentity ? undefined : "profile-photo-heading"}>
     {!accountIdentity && <h2 id="profile-photo-heading" className="text-base font-semibold">{t("Profile photo")}</h2>}
     <div className={`${accountIdentity ? "" : "mt-4"} flex flex-wrap items-center gap-5`}>
-      <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--ui-border)] bg-[var(--ui-primary-subtle)] text-[var(--ui-primary)]">
+      <div className="relative flex size-20 shrink-0 items-center justify-center rounded-full bg-[var(--ui-primary-subtle)] text-[var(--ui-primary)] sm:size-24">
         {photoId ? <Image src={`${endpoint}?v=${photoId}`} alt={t("Profile photo")}
-          width={96} height={96} unoptimized className="h-full w-full object-cover" /> :
+          width={96} height={96} unoptimized className="h-full w-full rounded-full object-cover" /> :
           <UserRound size={38} strokeWidth={1.6} aria-hidden="true" />}
+        {accountIdentity && photoId && !readOnly && <button type="button" disabled={busy} onClick={() => void remove()}
+          aria-label={t("Remove profile photo?")} title={t("Remove profile photo?")}
+          className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full border border-line bg-white text-red-700">
+          <Trash2 size={16} aria-hidden="true" />
+        </button>}
       </div>
       {accountIdentity && <div className="min-w-0 flex-1">
-        <p className="break-words text-xl font-semibold text-[var(--ui-text)]">{accountIdentity.name}</p>
-        <p className="mt-1 break-all text-sm text-[var(--ui-text-secondary)]"><bdi dir="ltr">{accountIdentity.email}</bdi></p>
+        <p className="text-lg font-semibold text-[var(--ui-text)] [overflow-wrap:anywhere] sm:text-xl"><bdi>{accountIdentity.name}</bdi></p>
+        <p className="mt-1 text-[13px] text-[var(--ui-text-secondary)] [overflow-wrap:anywhere]"><bdi dir="ltr">{accountIdentity.email}</bdi></p>
       </div>}
-      {!readOnly && <div className={`flex flex-wrap items-center gap-2 ${accountIdentity ? "w-full" : ""}`}>
+      {!readOnly && <div className={accountIdentity ? "account-uploads" : "flex flex-wrap items-center gap-2"}>
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void upload(event)} className="hidden" tabIndex={-1} />
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}
           className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--ui-primary)] bg-white px-3 text-sm font-semibold text-[var(--ui-primary-hover)] hover:bg-[var(--ui-primary-subtle)] disabled:opacity-50">
-          <ImagePlus size={17} aria-hidden="true" />{t(photoId ? "Change photo" : "Upload photo")}
+          <Camera size={17} aria-hidden="true" />{t(photoId ? "Change photo" : "Upload photo")}
         </button>
-        {photoId && <button type="button" disabled={busy} onClick={() => void remove()}
+        {coverAction}
+        {!accountIdentity && photoId && <button type="button" disabled={busy} onClick={() => void remove()}
           className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
           <Trash2 size={17} aria-hidden="true" />{t("Remove")}
         </button>}

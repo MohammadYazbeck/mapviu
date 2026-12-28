@@ -40,6 +40,12 @@ export function InstallAppProvider({ children }: { children: ReactNode }) {
   const [brokerEligible, setBrokerEligible] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
 
+  useEffect(() => {
+    if (!environment?.installed) return;
+    document.documentElement.dataset.installed = "true";
+    return () => { delete document.documentElement.dataset.installed; };
+  }, [environment?.installed]);
+
   const openInstall = useCallback(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);

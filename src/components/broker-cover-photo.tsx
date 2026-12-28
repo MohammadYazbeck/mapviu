@@ -5,10 +5,14 @@ import { ChangeEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
+import { BrokerProfilePhoto } from "./broker-profile-photo";
 
 const endpoint = "/api/broker/profile/cover";
 
-export function BrokerCoverPhoto({ initialCoverId, readOnly }: { initialCoverId: string | null; readOnly: boolean }) {
+export function BrokerCoverPhoto({ initialCoverId, initialPhotoId, identity, readOnly }: {
+  initialCoverId: string | null; initialPhotoId: string | null;
+  identity: { name: string; email: string }; readOnly: boolean;
+}) {
   const { t } = useLocale();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -58,25 +62,26 @@ export function BrokerCoverPhoto({ initialCoverId, readOnly }: { initialCoverId:
     } finally { setBusy(false); }
   }
 
-  return <section className="mt-6" aria-label={t("Cover photo")}>
-    <div className="relative h-40 overflow-hidden rounded-md border border-[var(--ui-border)] bg-[var(--ui-primary-subtle)] sm:h-52">
-      {coverId ? <Image src={`${endpoint}?v=${coverId}`} alt={t("Cover photo")}
-        fill unoptimized sizes="(max-width: 640px) 100vw, 1440px" className="object-cover" /> :
-        <div className="flex h-full items-center justify-center text-sm text-[var(--ui-text-secondary)]">{t("No cover photo")}</div>}
-    </div>
-    {!readOnly && <div className="mt-3 flex flex-wrap items-center gap-2">
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void upload(event)} className="hidden" tabIndex={-1} />
-      <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm font-medium text-[var(--ui-primary-hover)] hover:border-[var(--ui-primary)] disabled:opacity-50">
-        <ImagePlus size={17} aria-hidden="true" />{t(coverId ? "Change cover" : "Upload cover")}
-      </button>
-      {coverId && <button type="button" disabled={busy} onClick={() => void remove()}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
-        <Trash2 size={17} aria-hidden="true" />{t("Remove")}
+  return <section className="account-identity" aria-label={t("Account")}>
+    {coverId && <div className="relative h-32 sm:h-44">
+      <Image src={`${endpoint}?v=${coverId}`} alt={t("Cover photo")} fill unoptimized className="rounded-t-xl object-cover" />
+      {!readOnly && <button type="button" disabled={busy} onClick={() => void remove()}
+        aria-label={t("Remove cover photo?")} title={t("Remove cover photo?")}
+        className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-white text-red-700">
+        <Trash2 size={17} aria-hidden="true" />
       </button>}
     </div>}
-    {busy && <p role="status" className="mt-2 text-sm text-[var(--ui-text-secondary)]">{t("Processing photo")}</p>}
-    {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-    {message && <p role="status" className="mt-2 text-sm text-[var(--ui-primary-hover)]">{message}</p>}
+    <div className="account-media">
+      <BrokerProfilePhoto initialPhotoId={initialPhotoId} readOnly={readOnly} framed={false} accountIdentity={identity}
+        coverAction={<>
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} hidden />
+          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
+            <ImagePlus size={17} aria-hidden="true" />{t(coverId ? "Change cover" : "Upload cover")}
+          </button>
+        </>} />
+      {busy && <p role="status">{t("Processing photo")}</p>}
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {message && <p role="status">{message}</p>}
+    </div>
   </section>;
 }

@@ -1,6 +1,69 @@
+:root {
+  --nav-lift: 8px;
+  --mobile-nav-height: calc(65px + var(--nav-lift) + env(safe-area-inset-bottom, 0px));
+}
+:root[data-installed] { --nav-lift: 16px; }
+@media (display-mode: standalone) {
+  :root { --nav-lift: 16px; }
+}
+.mobile-app-nav { padding-bottom: calc(var(--nav-lift) + env(safe-area-inset-bottom, 0px)); }
+.workspace-tab { position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.mobile-app-nav .workspace-tab:is([aria-current], :has(.tab-progress)) { color: var(--ui-primary); font-weight: 600; }
+.workspace-tab:is([aria-current], :has(.tab-progress)) .tab-icon { background: var(--ui-primary-subtle); }
+.tab-progress { position: absolute; inset-inline: 25%; bottom: 0; height: 2px; border-radius: 2px; background: var(--ui-primary); }
+@media (prefers-reduced-motion: no-preference) {
+  .tab-progress { animation: tab-pulse 600ms ease-in-out infinite alternate; }
+  .workspace-tab .tab-icon { transition: transform 150ms ease, background 150ms ease; }
+  .workspace-tab:active .tab-icon { transform: scale(.9); }
+  .mobile-app-nav .workspace-tab[aria-current] .tab-icon { animation: tab-arrive 180ms ease-out; }
+  @keyframes tab-pulse { from { transform: scaleX(.35); opacity: .5; } }
+  @keyframes tab-arrive { from { transform: translateY(3px); } }
+}
 .workspace-shell { min-height: 100vh; background: var(--ui-page); color: var(--ui-text); }
 .workspace-main { width: min(100%, 1440px); margin-inline: auto; padding: 24px 16px 88px; }
 .workspace-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.workspace-main.account-main { max-width: 1120px; }
+.account-layout { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 20px; --account-pad: 20px; }
+.account-identity, .account-contact, .account-settings { min-width: 0; background: white; border: 1px solid var(--ui-border); }
+.account-identity { border-radius: 12px 12px 0 0; border-bottom: 0; }
+.account-media, .account-contact, .account-settings { padding: var(--account-pad); }
+.account-contact { border-radius: 0 0 12px 12px; }
+.account-contact input { min-height: 46px; border-radius: 8px; }
+.account-contact input:focus { box-shadow: 0 0 0 3px var(--ui-primary-subtle); }
+.account-media > p { font-size: 13px; margin-top: 8px; }
+.account-uploads { display: grid; width: 100%; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.account-uploads button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 6px; background: var(--ui-primary-subtle); color: var(--ui-primary-hover);
+  font-size: 13px; font-weight: 600; border: 1px solid transparent; border-radius: 8px;
+}
+.account-uploads button:hover { border-color: var(--ui-primary); }
+.account-uploads button:disabled { opacity: .6; }
+.account-settings { align-self: start; border-radius: 12px; margin-top: 16px; padding-block-end: 8px; }
+.account-settings > button {
+  display: flex; justify-content: space-between; align-items: center; text-align: start;
+  width: 100%; padding: 0; min-height: 54px; font-size: 14px; font-weight: 500;
+  color: var(--ui-text); border: 0; border-top: 1px solid var(--ui-border); border-radius: 0;
+}
+.account-settings > button:hover { color: var(--ui-primary); background: white; }
+.account-settings > button::after {
+  content: ""; width: 8px; height: 8px; border-block-start: 2px solid; border-inline-end: 2px solid;
+  color: var(--ui-text-muted); transform: rotate(45deg); margin-inline-end: 4px;
+}
+[dir="rtl"] .account-settings > button::after { transform: rotate(-45deg); }
+@media (min-width: 1024px) {
+  .account-layout { grid-template-columns: minmax(0, 2fr) minmax(288px, 1fr); column-gap: 24px; --account-pad: 24px; }
+  .account-settings { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
+  .account-settings h2 { margin-bottom: 16px; }
+}
+@media (max-width: 480px) {
+  .account-layout { --account-pad: 16px; }
+  .account-contact input { font-size: 16px; }
+}
+@media (max-width: 390px) {
+  .account-uploads svg { display: none; }
+  .account-uploads button { font-size: 12px; }
+}
 .desktop-nav-link::after { content: ""; position: absolute; inset-inline: 12px; bottom: -12px; height: 2px; border-radius: 2px; background: var(--ui-primary); opacity: 0; transform: scaleX(.5); transition: opacity 150ms ease, transform 150ms ease; }
 .desktop-nav-link[aria-current="page"]::after { opacity: 1; transform: scaleX(1); }
 .desktop-nav-link:not([aria-current="page"]):hover::after { opacity: .4; transform: scaleX(1); }

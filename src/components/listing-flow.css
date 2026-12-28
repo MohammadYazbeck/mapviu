@@ -183,7 +183,7 @@
 .listing-actions button:not(.listing-primary):hover { background: var(--ui-primary-subtle); }
 .listing-flow button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 1023px) {
-  .listing-actions { bottom: calc(65px + env(safe-area-inset-bottom)); }
+  .listing-actions { bottom: var(--mobile-nav-height); }
   .listing-flow { gap: 20px; grid-template-columns: 190px minmax(0,1fr); --flow-pad: 20px; }
 }
 @media (max-width: 767px) {
