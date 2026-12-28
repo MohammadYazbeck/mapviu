@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Building2, ClipboardList, House, LayoutDashboard, Map as MapIcon, MessageSquareWarning, Plus, UserRound, UsersRound } from "lucide-react";
+import { Building2, ClipboardList, House, LayoutDashboard, MapPinned, MessageSquareWarning, Plus, UserRound, UsersRound } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 
 export function MobileAppNav({ role, brokerAccess, brokerPhotoId, pending }: {
@@ -31,7 +31,7 @@ export function MobileAppNav({ role, brokerAccess, brokerPhotoId, pending }: {
     { href: "/admin", label: "Overview", active: pathname === "/admin", icon: LayoutDashboard },
     { href: "/admin/brokers", label: "Brokers", active: pathname.startsWith("/admin/brokers"), icon: UsersRound },
     { href: "/admin/reports", label: "Reports", active: pathname === "/admin/reports", icon: MessageSquareWarning },
-    { href: "/", label: "Map", active: pathname === "/", icon: MapIcon },
+    { href: "/", label: "Map", active: pathname === "/", icon: MapPinned },
   ];
 
   if (role === "broker" && brokerAccess === "other") return null;

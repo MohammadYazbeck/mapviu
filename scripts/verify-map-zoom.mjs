@@ -55,8 +55,21 @@ try {
     console.log("Labels", boxes.length, "zoom", await zoom());
   }
   await page.goto(origin);
-  await page.getByRole("button", { name: "Site plan", exact: true }).click();
   const search = page.getByRole("searchbox");
+  await page.route("**/api/places", route => route.abort());
+  for (const [name, longitude] of [["As-Saboura", 36.1253], ["Yafour", 36.0985559]]) {
+    await search.tap();
+    await page.getByRole("button", { name, exact: true }).tap();
+    await page.waitForFunction(lng => {
+      const key = Object.keys(localStorage).find(key => key.startsWith("mapivu.map.view.") && !key.endsWith(":search"));
+      const view = JSON.parse(localStorage.getItem(key));
+      return view?.zoom === 14 && Math.abs(view.lng - lng) < 0.001 && Math.abs(view.lat - 33.51525) < 0.001;
+    }, longitude, { timeout: 5000 });
+    assert.equal(await search.inputValue(), name);
+    await search.clear();
+  }
+  await page.unroute("**/api/places");
+  await page.getByRole("button", { name: "Site plan", exact: true }).click();
   await search.fill("244");
   await search.press("Enter");
   await page.getByRole("button", { name: /Property number 244/ }).first().click();

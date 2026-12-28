@@ -9,7 +9,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { getBrokerPhotoId } from "@/lib/broker-profile-photo";
 import { t } from "@/lib/locale";
-import { Map as MapIcon } from "lucide-react";
+import { MapPinned } from "lucide-react";
 import { BrokerInstallOffer } from "@/components/install-app-provider";
 import { pendingReports } from "@/lib/report-service";
 
@@ -35,8 +35,8 @@ export async function WorkspaceHeader({ role, brokerAccess }: {
           <LocaleSwitcher /><SignOutButton />
         </div>
         {role === "broker" && <Link href="/" aria-label={t(locale, "Map")} title={t(locale, "Map")}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border)] text-[var(--ui-primary)] hover:border-[var(--ui-primary)] hover:bg-[var(--ui-primary-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] lg:hidden">
-          <MapIcon size={20} strokeWidth={1.9} aria-hidden="true" />
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ui-primary)] text-white hover:bg-[var(--ui-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] lg:hidden">
+          <MapPinned size={24} strokeWidth={1.9} aria-hidden="true" />
         </Link>}
       </div>
     </header>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MapPinned } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 
@@ -29,6 +30,7 @@ export function DesktopNavigation({ role, brokerAccess, pending }: {
   return <nav aria-label={t("Navigation")} className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
     {items.map((item) => <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
       className={`desktop-nav-link relative inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors ${item.active ? "font-semibold text-[var(--ui-primary-hover)]" : "text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]"}`}>
+      {item.href === "/" && <MapPinned size={18} className="me-2 text-[var(--ui-primary)]" aria-hidden="true" />}
       {t(item.label)}
       {item.href === "/admin/reports" && pending > 0 && <span className="ms-2 rounded-full bg-[var(--ui-accent-subtle)] px-2 text-xs font-semibold text-[var(--ui-warning)]">{pending}</span>}
     </Link>)}

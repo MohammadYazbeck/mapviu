@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { looksLikeLink, mapLinkLimit } from "@/lib/map-link";
 import { useMapLink } from "./map/use-map-link";
 import { MapViewport } from "./map/overlay-controls";
+import { PLAN_FILL_OPACITY, STATUS_COLORS } from "./map/types";
 import L from "leaflet";
 import { GeoJSON, MapContainer, Marker, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import { MapPin, Search } from "lucide-react";
@@ -166,7 +167,7 @@ export default function PropertyPinMap({ pin, onChange, parcels = [], selectedPa
         style={{ color: selectedParcelKey === parcel.key || suggestedParcelKey === parcel.key ? "#FF5B04" : "#30776D",
           weight: selectedParcelKey === parcel.key ? 4 : suggestedParcelKey === parcel.key ? 3 : 1,
           dashArray: suggestedParcelKey === parcel.key && selectedParcelKey !== parcel.key ? "5 4" : undefined,
-          fillOpacity: selectedParcelKey === parcel.key ? 0.18 : suggestedParcelKey === parcel.key ? 0.08 : 0.02 }} />)}
+          fillColor: STATUS_COLORS.available, fillOpacity: PLAN_FILL_OPACITY }} />)}
       {pin && <Marker position={center} icon={pinIcon} title={locale === "ar" ? "موقع العقار" : "Property location"}
         draggable={Boolean(onChange)}
         eventHandlers={onChange ? { dragend: (event) => {

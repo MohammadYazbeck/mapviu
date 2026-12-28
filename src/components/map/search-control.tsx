@@ -199,34 +199,15 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
     }
   }
 
-  async function goToNearbyPlace(input: string) {
-    if (offline || busy || selecting) return;
-    const current = revision.current;
-    setBusy(true);
+  function goToNearbyPlace(label: string, latitude: number, longitude: number) {
+    revision.current++;
+    selectedQuery.current = label;
+    setQuery(label);
     setMessage(null);
     setSearchFocused(false);
-    token.current ??= crypto.randomUUID();
-    try {
-      const response = await fetch("/api/places", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "autocomplete", input, sessionToken: token.current,
-          center: { latitude: searchCenter.lat, longitude: searchCenter.lng }, language: locale }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Place search unavailable.");
-      if (current !== revision.current) return;
-      const place = (result.suggestions as PlaceSuggestion[])[0];
-      if (!place) {
-        setMessage(t("No places found."));
-        return;
-      }
-      await goToPlace(place);
-    } catch {
-      if (current === revision.current) setMessage(t("Place search unavailable."));
-    } finally {
-      if (current === revision.current) setBusy(false);
-    }
+    inputRef.current?.blur();
+    onSelect(null);
+    map.stop().setView([latitude, longitude], 14, { animate: false });
   }
 
   function searchParcel() {
@@ -331,15 +312,14 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
     {!offline && mode === "place" && searchFocused && !query.trim() && <div className="mt-2 max-w-md overflow-hidden rounded-md border border-[var(--ui-border)] bg-white shadow-lg">
       <p className="px-3 pt-2 text-xs font-semibold text-[var(--ui-text-secondary)]">{t("Nearby places")}</p>
       {[
-        { query: "Yafour, Syria", label: locale === "ar" ? "يعفور" : "Yafour" },
-        { query: "As-Saboura, Syria", label: locale === "ar" ? "الصبورة" : "As-Saboura" },
-      ].map((place) => <button key={place.query} type="button" disabled={busy || selecting}
+        { lat: 33.5152461, lng: 36.0985559, label: locale === "ar" ? "يعفور" : "Yafour" },
+        { lat: 33.51525, lng: 36.1253, label: locale === "ar" ? "الصبورة" : "As-Saboura" },
+      ].map((place) => <button key={place.label} type="button" disabled={busy || selecting}
         onPointerDown={(event) => event.preventDefault()}
-        onClick={() => void goToNearbyPlace(place.query)}
+        onClickCapture={() => goToNearbyPlace(place.label, place.lat, place.lng)}
         className="block min-h-11 w-full px-3 py-2 text-start text-sm text-[var(--ui-text)] hover:bg-[var(--ui-primary-subtle)] disabled:opacity-60">
         {place.label}
       </button>)}
-      <p translate="no" className="border-t border-[var(--ui-border)] px-3 py-1.5 text-end text-xs text-[var(--ui-text-secondary)]">Google Maps</p>
     </div>}
     {mode === "parcel" && resultsOpen && choices.length > 0 && <div className="mt-2 max-w-md overflow-hidden rounded-lg border border-[var(--ui-border)] bg-white shadow-lg">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--ui-border)] px-3 py-2 text-xs font-semibold text-[var(--ui-text)]">

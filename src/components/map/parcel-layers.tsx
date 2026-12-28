@@ -10,7 +10,7 @@ import {
   featureIntersectsBounds,
   perimeterOfFeature,
 } from "./geometry";
-import { STATUS_COLORS, type ParcelFeature, type ParcelProps, type ParcelStatus, type PlanningCategory, type Selection } from "./types";
+import { PLAN_FILL_OPACITY, STATUS_COLORS, type ParcelFeature, type ParcelProps, type ParcelStatus, type PlanningCategory, type Selection } from "./types";
 import { useLocale } from "@/components/locale-provider";
 import { lookupParcelLocality } from "@/lib/parcel-locality";
 import { toDonums } from "@/lib/area";
@@ -108,7 +108,7 @@ export function VisibleParcelLayer({
           weight: view.zoom < 16 ? 0.7 : 1,
           opacity: view.zoom < 16 ? 0.65 : 0.9,
           fillColor: STATUS_COLORS[status],
-          fillOpacity: 0.1,
+          fillOpacity: PLAN_FILL_OPACITY,
         };
       }}
       onEachFeature={(feature, layer) => {
