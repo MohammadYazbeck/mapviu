@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale } from "@/components/locale-provider";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import type { OverlayTransform } from "@/components/map/types";
+import type { MapListing } from "@/lib/listing-service";
 
 function MapLoading() {
   const { t } = useLocale();
@@ -17,7 +18,11 @@ const MapView = dynamic(() => import("@/components/MapView"), {
   loading: () => <MapLoading />,
 });
 
-export function ParcelMapPage({ workspaceHref, canManageOverlay, overlayTransform }: {
+export function ParcelMapPage({ workspaceHref, canManageOverlay, overlayTransform, listings, userId, canCreate, catalogVersion }: {
+  canCreate: boolean;
+  catalogVersion: string;
+  userId: string;
+  listings: MapListing[];
   workspaceHref: "/admin" | "/broker";
   canManageOverlay: boolean;
   overlayTransform: OverlayTransform;
@@ -47,7 +52,8 @@ export function ParcelMapPage({ workspaceHref, canManageOverlay, overlayTransfor
         </div>
       </header>
       <main className="relative isolate min-h-0 flex-1">
-        <MapView canManageOverlay={canManageOverlay} initialOverlayTransform={overlayTransform} />
+        <MapView key={userId} userId={userId} listings={listings} canCreate={canCreate} catalogVersion={catalogVersion}
+          canManageOverlay={canManageOverlay} initialOverlayTransform={overlayTransform} />
       </main>
     </div>
   );

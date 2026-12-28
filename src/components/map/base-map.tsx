@@ -19,7 +19,7 @@ function MapNotice({ retry, reason }: { retry?: () => void; reason?: keyof typeo
   const { t, locale } = useLocale();
   return (
     <div role="status" data-map-ui data-pin-map-ui dir={locale === "ar" ? "rtl" : "ltr"}
-      className="absolute left-1/2 top-1/2 z-[900] flex w-max max-w-[85%] -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-lg bg-white px-4 py-3 text-sm font-medium text-[var(--ui-text)] shadow-md">
+      className="absolute left-1/2 top-1/2 [.leaflet-container:has(.mapivu-reference-pin)_&]:top-[76%] z-[900] flex w-max max-w-[85%] -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-lg bg-white px-4 py-3 text-sm font-medium text-[var(--ui-text)] shadow-md">
       {retry ? <>
         {t(reason ? failureMessages[reason] : "Google satellite is unavailable.")}
         <button type="button" className="min-h-10 shrink-0 rounded-md bg-[var(--ui-primary)] px-3 text-white"
@@ -220,39 +220,3 @@ export function BaseMapLayer({ baseMap, onGoogleUnavailable }: { baseMap: BaseMa
   return null;
 }
 
-export function BaseMapControl({
-  value,
-  onChange,
-}: {
-  value: BaseMap;
-  onChange: (value: BaseMap) => void;
-}) {
-  const { t } = useLocale();
-  const options: { value: BaseMap; label: string }[] = [
-    { value: "street", label: "Street" },
-    { value: "google", label: "Google" },
-  ];
-
-  return (
-    <div
-      data-map-ui="true"
-      className="absolute left-3 top-[4.25rem] z-[1000] flex overflow-hidden rounded-lg border border-white/70 bg-white/95 shadow-lg backdrop-blur max-[300px]:top-[7rem] md:left-5 md:rounded-full"
-      onClick={(event) => event.stopPropagation()}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          className={`px-3 py-1.5 text-xs font-semibold transition ${
-            value === option.value ? "bg-[var(--ui-primary)] text-white" : "text-[var(--ui-text)] hover:bg-[var(--ui-primary)]/10"
-          }`}
-          onClick={() => onChange(option.value)}
-        >
-          {t(option.label)}
-        </button>
-      ))}
-    </div>
-  );
-}

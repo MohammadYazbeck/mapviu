@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderStatuses, propertyTypes } from "@/lib/order-preferences";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -18,6 +19,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = getOrderForUser(session.user.id, id);
   if (!order) notFound();
   const locale = await getLocale();
+  const p = order.preferences;
   return <div className="workspace-shell">
     <BrokerHeader brokerAccess={access.state} />
     <main className="workspace-main">
@@ -28,6 +30,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {access.state === "expired" ? <>
         <p className="mt-6 border-s-4 border-[var(--ui-accent)] bg-[var(--ui-accent-subtle)] px-4 py-3 text-sm text-[var(--ui-warning)]">{t(locale, "Subscription read-only orders")}</p>
         <dl className="mt-6 max-w-2xl divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)]">
+          <div className="py-4"><dt>{t(locale, "Status")}</dt><dd>{t(locale, orderStatuses[order.status])}</dd></div>
+          {order.clientName && <div className="py-4"><dt>{t(locale, "Client name")}</dt><dd>{order.clientName} · <bdi dir="ltr">{order.clientPhone}</bdi></dd></div>}
+          {p && <div className="py-4"><dt>{t(locale, "Property details")}</dt>
+            <dd>{[p.intent === "rent" ? t(locale, "Rent") : locale === "ar" ? "شراء" : "Buy",
+              p.propertyType && t(locale, propertyTypes[p.propertyType as keyof typeof propertyTypes]), p.location,
+              p.intent === "rent" && `${p.rentTermMonths} ${t(locale, p.rentTermMonths === 1 ? "month" : "months")}`].filter(Boolean).join(" · ")}</dd>
+            <dd><bdi>{p.minArea ?? "…"} – {p.maxArea ?? "…"} m²</bdi> · <bdi>{p.minBudget ?? "…"} – {p.maxBudget ?? "…"} {p.currency}</bdi></dd>
+          </div>}
           <div className="py-4"><dt className="text-xs font-semibold text-[var(--ui-text-secondary)]">{t(locale, "Listing name")}</dt><dd className="mt-1 break-words text-sm">{order.listingName}</dd></div>
           <div className="py-4"><dt className="text-xs font-semibold text-[var(--ui-text-secondary)]">{t(locale, "Order details")}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm">{order.requestText}</dd></div>
           <div className="py-4"><dt className="text-xs font-semibold text-[var(--ui-text-secondary)]">{t(locale, "Owner name")}</dt><dd className="mt-1 break-words text-sm">{order.ownerName}</dd></div>

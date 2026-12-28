@@ -1,5 +1,6 @@
 import { autocompletePlaces, getPlaceLocation, GooglePlacesError } from "@/lib/google-places";
 import { auth } from "@/lib/auth";
+import { resolveMapLink } from "@/lib/resolve-map-link";
 
 const requests = new Map<string, { count: number; resetAt: number }>();
 const sessionPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -34,6 +35,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid search request." }, { status: 400, headers: noStore });
   }
 
+  if (body.action === "map-link" && typeof body.input === "string") {
+    try {
+      const location = await resolveMapLink(body.input, request.signal);
+      return Response.json({ location }, { status: location ? 200 : 422, headers: noStore });
+    } catch {
+      return Response.json({ location: null }, { status: 502, headers: noStore });
+    }
+  }
   if (typeof body.sessionToken !== "string" || !sessionPattern.test(body.sessionToken)) {
     return Response.json({ error: "Invalid search session." }, { status: 400, headers: noStore });
   }

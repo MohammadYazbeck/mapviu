@@ -1,3 +1,5 @@
+import { listingQuery } from "./listing-query";
+import { ownerNumber, parseFilters, type Filters } from "./listing-filters";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { getBrokerAccess } from "@/lib/broker-access";
@@ -18,7 +20,7 @@ export type ListingInput = {
   rentPrice: number | null;
   rentCurrency: "SYP" | "USD" | null;
   rentTermMonths: number | null;
-  areaSquareMeters: number;
+  areaSquareMeters: number | null;
   governorate: string;
   city: string;
   neighborhood: string;
@@ -121,9 +123,17 @@ function priceCurrency(value: unknown, label: string): "SYP" | "USD" {
   return value;
 }
 
-export function parseListingInput(value: unknown): ListingInput {
+function isDraftSave(value: unknown) {
+  return !!value && typeof value === "object" && "saveAsDraft" in value && value.saveAsDraft === true;
+}
+
+export function parseListingInput(value: unknown, draft = false): ListingInput {
   if (!value || typeof value !== "object") throw new ListingError("Invalid listing data.", 400);
-  const data = value as Record<string, unknown>;
+  const data: Record<string, unknown> = {
+    ...(draft ? { offerType: "sale", propertyType: "apartment", saleCurrency: "SYP", rentCurrency: "SYP",
+      rentTermMonths: 1, governorate: "", city: "", neighborhood: "", contactName: "", contactPhone: "" } : {}),
+    ...value,
+  };
   const offerType = data.offerType;
   if (offerType !== "sale" && offerType !== "rent" && offerType !== "both" && offerType !== "share") throw new ListingError("Choose a valid offer type.", 400);
   const propertyTypes = new Set(["land", "apartment", "house", "shop", "office", "building", "warehouse", "other"]);
@@ -132,25 +142,25 @@ export function parseListingInput(value: unknown): ListingInput {
   const rent = offerType === "rent" || offerType === "both";
   const salePrice = sale ? optionalNumber(data.salePrice, "Sale price", 2_000_000_000_000, true) : null;
   const rentPrice = rent ? optionalNumber(data.rentPrice, "Rent price", 2_000_000_000_000, true) : null;
-  if (sale && salePrice === null) throw new ListingError("Sale price is required.", 400);
-  if (rent && rentPrice === null) throw new ListingError("Rent price is required.", 400);
+  if (!draft && sale && salePrice === null) throw new ListingError("Sale price is required.", 400);
+  if (!draft && rent && rentPrice === null) throw new ListingError("Rent price is required.", 400);
   const rentTermMonths = rent ? optionalInteger(data.rentTermMonths, "Rent term", 36) : null;
   if (rent && ![1, 3, 6, 12, 24, 36].includes(rentTermMonths ?? 0)) throw new ListingError("Choose a rent term.", 400);
   const areaSquareMeters = optionalNumber(data.areaSquareMeters, "Area", 1_000_000_000);
-  if (areaSquareMeters === null) throw new ListingError("Area is required.", 400);
+  if (!draft && areaSquareMeters === null) throw new ListingError("Area is required.", 400);
   const propertyType = data.propertyType as PropertyType;
-  const landUse = stringField(data.landUse ?? "", "Land use", 120, propertyType === "land" ? 2 : 0);
+  const landUse = stringField(data.landUse ?? "", "Land use", 120, !draft && propertyType === "land" ? 2 : 0);
   const bedrooms = optionalInteger(data.bedrooms, "Bedrooms");
   const bathrooms = optionalInteger(data.bathrooms, "Bathrooms");
   const floor = optionalInteger(data.floor, "Floor");
   const floorCount = optionalInteger(data.floorCount, "Floor count");
-  if ((propertyType === "apartment" || propertyType === "house") && (bedrooms === null || bathrooms === null)) {
+  if (!draft && (propertyType === "apartment" || propertyType === "house") && (bedrooms === null || bathrooms === null)) {
     throw new ListingError("Bedrooms and bathrooms are required for this property type.", 400);
   }
-  if (["apartment", "shop", "office"].includes(propertyType) && floor === null) {
+  if (!draft && ["apartment", "shop", "office"].includes(propertyType) && floor === null) {
     throw new ListingError("Floor is required for this property type.", 400);
   }
-  if (["house", "building"].includes(propertyType) && floorCount === null) {
+  if (!draft && ["house", "building"].includes(propertyType) && floorCount === null) {
     throw new ListingError("Floor count is required for this property type.", 400);
   }
   let extras: ListingExtras;
@@ -169,7 +179,7 @@ export function parseListingInput(value: unknown): ListingInput {
     throw new ListingError("Choose a parcel near the map pin again.", 400);
   }
   return {
-    title: stringField(data.title, "Title", 120, 3),
+    title: stringField(data.title, "Title", 120, draft ? 1 : 3),
     description: stringField(data.description ?? "", "Notes", 5000),
     offerType,
     propertyType,
@@ -179,17 +189,17 @@ export function parseListingInput(value: unknown): ListingInput {
     rentCurrency: rent ? priceCurrency(data.rentCurrency, "rent") : null,
     rentTermMonths,
     areaSquareMeters,
-    governorate: stringField(data.governorate, "Governorate", 100, 2),
-    city: stringField(data.city, "City or town", 100, 2),
-    neighborhood: stringField(data.neighborhood, "Neighborhood", 100, 2),
+    governorate: stringField(data.governorate, "Governorate", 100, draft ? 0 : 2),
+    city: stringField(data.city, "City or town", 100, draft ? 0 : 2),
+    neighborhood: stringField(data.neighborhood, "Neighborhood", 100, draft ? 0 : 2),
     street: stringField(data.street ?? "", "Street", 160),
     landUse,
     bedrooms,
     bathrooms,
     floor,
     floorCount,
-    contactName: stringField(data.contactName, "Contact name", 120, 2),
-    contactPhone: stringField(data.contactPhone, "Contact phone", 40, 5),
+    contactName: stringField(data.contactName, "Contact name", 120, draft ? 0 : 2),
+    contactPhone: stringField(data.contactPhone, "Contact phone", 40, draft ? 0 : 5),
     contactWhatsapp: stringField(data.contactWhatsapp ?? "", "WhatsApp", 40),
     contactEmail: stringField(data.contactEmail ?? "", "Contact email", 254),
     ownerName: stringField(data.ownerName ?? "", "Owner name", 120),
@@ -223,31 +233,68 @@ function audit(userId: string, organizationId: string, listingId: string, action
 }
 
 export function getListingForUser(userId: string, listingId: string): Listing | undefined {
-  const organizationId = brokerOrganization(userId);
+  return getOrganizationListing(brokerOrganization(userId), listingId);
+}
+
+export function getOrganizationListing(organizationId: string, listingId: string): Listing | undefined {
   const row = db.prepare(`${listingSelect} WHERE id = ? AND organization_id = ?`)
     .get(listingId, organizationId) as (Omit<Listing, "extras"> & { extrasJson: string | null }) | undefined;
   return row ? { ...row, extras: row.extrasJson ? JSON.parse(row.extrasJson) as ListingExtras : {} } : undefined;
 }
 
+export type MapListing = Pick<Listing, "id" | "title" | "status" | "publicationState" | "offerType" |
+  "latitude" | "longitude" | "salePrice" | "saleCurrency" | "rentPrice" | "rentCurrency" | "rentTermMonths"> & {
+  parcelIndex: number | null;
+};
+
+export function mapListingsForUser(userId: string): MapListing[] {
+  const access = getBrokerAccess(userId);
+  if (access.state !== "active" && access.state !== "expired") return [];
+  const rows = db.prepare(`
+    SELECT l.id, l.title, l.status, l.publication_state AS publicationState, l.offer_mode AS offerType,
+      l.latitude, l.longitude, l.sale_price AS salePrice, l.sale_currency AS saleCurrency,
+      l.rent_price AS rentPrice, l.rent_currency AS rentCurrency, l.rent_term_months AS rentTermMonths,
+      p.geometry_version || ':' || p.parcel_key AS parcelKey
+    FROM listings l LEFT JOIN parcel_references p ON p.id = l.parcel_reference_id
+    WHERE l.organization_id = ? AND l.status != 'archived'
+      AND ((l.latitude IS NOT NULL AND l.longitude IS NOT NULL) OR p.id IS NOT NULL)
+    ORDER BY l.updated_at DESC
+  `).all(access.organizationId) as (Omit<MapListing, "parcelIndex"> & { parcelKey: string | null })[];
+  return rows.map(({ parcelKey, ...listing }) => ({
+    ...listing,
+    // Never use an index from an older drawing against the current map.
+    parcelIndex: parcelKey && parcelForKey(parcelKey) ? Number(parcelKey.split(":")[1]) : null,
+  }));
+}
+
 export function listListingsForUser(userId: string, query: string, status: ListingStatus | "all", page: number,
   publication: "all" | "draft" | "published" = "all") {
+  return searchListingsForUser(userId, parseFilters({ q: query, status, publication }), page);
+}
+
+export function searchListingsForUser(userId: string, filters: Filters, page: number, rate?: number) {
   const organizationId = brokerOrganization(userId);
-  const normalizedQuery = query.trim().slice(0, 100);
   const safePage = Number.isInteger(page) && page > 0 ? Math.min(page, 10_000) : 1;
-  const pattern = `%${normalizedQuery.replace(/[\\%_]/g, "\\$&")}%`;
-  const where = "organization_id = ? AND title LIKE ? ESCAPE '\\'" +
-    (status === "all" ? "" : " AND status = ?") + (publication === "all" ? "" : " AND publication_state = ?");
-  const params = [organizationId, pattern, ...(status === "all" ? [] : [status]), ...(publication === "all" ? [] : [publication])];
-  const count = (db.prepare(`SELECT count(*) AS count FROM listings WHERE ${where}`).get(...params) as { count: number }).count;
-  const rows = db.prepare(`${listingSelect} WHERE ${where} ORDER BY created_at DESC, rowid DESC LIMIT 20 OFFSET ?`)
-    .all(...params, (safePage - 1) * 20) as (Omit<Listing, "extras"> & { extrasJson: string | null })[];
+  const { where, params, countParams, order } = listingQuery(organizationId, filters, rate);
+  const count = (db.prepare(`SELECT count(*) AS count FROM listings WHERE ${where}`).get(countParams) as { count: number }).count;
+  const rows = db.prepare(`${listingSelect} WHERE ${where} ORDER BY ${order} LIMIT 20 OFFSET $offset`)
+    .all({ ...params, $offset: (safePage - 1) * 20 }) as (Omit<Listing, "extras"> & { extrasJson: string | null })[];
   return { items: rows.map((row) => ({ ...row, extras: row.extrasJson ? JSON.parse(row.extrasJson) as ListingExtras : {} })),
     count, page: safePage, pageCount: Math.max(1, Math.ceil(count / 20)) };
 }
 
+export function duplicateListing(userId: string, phone: string, key: string, except = "") {
+  const org = brokerOrganization(userId, true);
+  const normalized = ownerNumber(phone);
+  if (!normalized || !key) return null;
+  return db.prepare(`SELECT l.id, l.title FROM listings l JOIN parcel_references p ON p.id = l.parcel_reference_id
+    WHERE l.organization_id = ? AND l.id <> ? AND p.geometry_version || ':' || p.parcel_key = ?
+      AND owner_number(l.owner_phone) = ? ORDER BY l.updated_at DESC LIMIT 1`).get(org, except, key, normalized) ?? null;
+}
+
 export function createListing(userId: string, value: unknown): Listing {
   const organizationId = brokerOrganization(userId, true);
-  const input = parseListingInput(value);
+  const input = parseListingInput(value, isDraftSave(value));
   const id = randomUUID();
   db.exec("BEGIN IMMEDIATE");
   try {
@@ -264,7 +311,7 @@ export function createListing(userId: string, value: unknown): Listing {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     `).run(id, organizationId, userId, input.title, input.description, input.offerType === "rent" ? "rent" : "sale",
       primaryPrice, primaryCurrency, input.areaSquareMeters,
-      [input.neighborhood, input.city, input.governorate].join(", "), input.contactName, input.contactPhone,
+      [input.neighborhood, input.city, input.governorate].filter(Boolean).join(", "), input.contactName, input.contactPhone,
       input.propertyType, input.offerType, input.salePrice, input.saleCurrency, input.rentPrice, input.rentCurrency,
       input.rentTermMonths, input.governorate, input.city, input.neighborhood, input.street, input.landUse,
       input.bedrooms, input.bathrooms, input.floor, input.floorCount, input.contactWhatsapp, input.contactEmail,
@@ -282,13 +329,15 @@ export function createListing(userId: string, value: unknown): Listing {
 
 export function updateListing(userId: string, listingId: string, expectedVersion: number, value: unknown): Listing {
   const organizationId = brokerOrganization(userId, true);
-  const input = parseListingInput(value);
+  const draft = isDraftSave(value);
+  const input = parseListingInput(value, draft);
   db.exec("BEGIN IMMEDIATE");
   try {
     brokerOrganization(userId, true);
-    const current = db.prepare("SELECT version, status, offer_mode AS offerType FROM listings WHERE id = ? AND organization_id = ?")
-      .get(listingId, organizationId) as { version: number; status: ListingStatus; offerType: OfferType } | undefined;
+    const current = db.prepare("SELECT version, status, offer_mode AS offerType, publication_state AS publication FROM listings WHERE id = ? AND organization_id = ?")
+      .get(listingId, organizationId) as { version: number; status: ListingStatus; offerType: OfferType; publication: string } | undefined;
     if (!current) throw new ListingError("Listing not found.", 404);
+    if (draft && current.publication !== "draft") throw new ListingError("Only private drafts can be autosaved.", 409);
     if (current.version !== expectedVersion) throw new ListingError("Listing changed. Refresh and try again.", 409);
     if ((current.status === "sold" && input.offerType !== current.offerType) ||
       (current.status === "rented" && input.offerType !== current.offerType)) {
@@ -307,7 +356,7 @@ export function updateListing(userId: string, listingId: string, expectedVersion
         version = version + 1, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND organization_id = ?
     `).run(input.title, input.description, input.offerType === "rent" ? "rent" : "sale", primaryPrice, primaryCurrency,
-      input.areaSquareMeters, [input.neighborhood, input.city, input.governorate].join(", "),
+      input.areaSquareMeters, [input.neighborhood, input.city, input.governorate].filter(Boolean).join(", "),
       input.contactName, input.contactPhone, input.propertyType, input.offerType, input.salePrice, input.saleCurrency,
       input.rentPrice, input.rentCurrency, input.rentTermMonths, input.governorate, input.city, input.neighborhood,
       input.street, input.landUse, input.bedrooms, input.bathrooms, input.floor, input.floorCount,
@@ -358,17 +407,13 @@ export function publishListing(userId: string, listingId: string, expectedVersio
   db.exec("BEGIN IMMEDIATE");
   try {
     brokerOrganization(userId, true);
-    const current = db.prepare(`
-      SELECT version, status, publication_state AS publicationState, data_version AS dataVersion
-      FROM listings WHERE id = ? AND organization_id = ?
-    `).get(listingId, organizationId) as {
-      version: number; status: ListingStatus; publicationState: "draft" | "published"; dataVersion: number;
-    } | undefined;
+    const current = getListingForUser(userId, listingId);
     if (!current) throw new ListingError("Listing not found.", 404);
     if (current.version !== expectedVersion) throw new ListingError("Listing changed. Refresh and try again.", 409);
     if (current.publicationState === "published") throw new ListingError("Listing is already published.", 409);
     if (current.status === "archived") throw new ListingError("Restore the listing before publishing.", 400);
     if (current.dataVersion < 1) throw new ListingError("Review and save this legacy listing before publishing.", 400);
+    parseListingInput(current);
     const images = (db.prepare("SELECT count(*) AS count FROM listing_images WHERE listing_id = ?")
       .get(listingId) as { count: number }).count;
     if (images < 1) throw new ListingError("Add at least one photo before publishing.", 400);

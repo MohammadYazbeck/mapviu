@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 
-export function DesktopNavigation({ role, brokerAccess }: {
+export function DesktopNavigation({ role, brokerAccess, pending }: {
+  pending: number;
   role: "broker" | "admin";
   brokerAccess?: "active" | "expired" | "other";
 }) {
@@ -21,6 +22,7 @@ export function DesktopNavigation({ role, brokerAccess }: {
   ] : [
     { href: "/admin", label: "Overview", active: pathname === "/admin" },
     { href: "/admin/brokers", label: "Brokers", active: pathname.startsWith("/admin/brokers") },
+    { href: "/admin/reports", label: "Reports", active: pathname === "/admin/reports" },
     { href: "/", label: "Map", active: pathname === "/" },
   ];
 
@@ -28,6 +30,7 @@ export function DesktopNavigation({ role, brokerAccess }: {
     {items.map((item) => <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
       className={`desktop-nav-link relative inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium transition-colors ${item.active ? "font-semibold text-[var(--ui-primary-hover)]" : "text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]"}`}>
       {t(item.label)}
+      {item.href === "/admin/reports" && pending > 0 && <span className="ms-2 rounded-full bg-[var(--ui-accent-subtle)] px-2 text-xs font-semibold text-[var(--ui-warning)]">{pending}</span>}
     </Link>)}
   </nav>;
 }

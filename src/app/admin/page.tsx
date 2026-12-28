@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getPlatformMetrics, isSuperAdmin, listOrganizations, listRecentAdminEvents } from "@/lib/admin-service";
 import { AdminHeader } from "@/components/admin-header";
+import { ExchangeRateSetting } from "@/components/exchange-rate-setting";
+import { exchangeRate } from "@/lib/exchange-rate";
 import { getLocale } from "@/lib/locale-server";
 import { t, type Locale } from "@/lib/locale";
 import { WorkspaceMetrics } from "@/components/workspace-metrics";
@@ -62,6 +64,7 @@ export default async function AdminPage() {
         { label: t(locale, "Platform listings"), value: Object.values(metrics.listings).reduce((sum, count) => sum + count, 0) },
       ]} />
 
+      <ExchangeRateSetting current={exchangeRate()} />
       <section className="workspace-section workspace-admin-queue" aria-labelledby="organizations-heading">
         <h2 id="organizations-heading" className="workspace-section-title">{t(locale, counts.pending > 0 ? "Pending approvals" : "Broker organizations")}</h2>
         {organizations.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{t(locale, "No brokers yet.")}</p> :

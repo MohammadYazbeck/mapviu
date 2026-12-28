@@ -7,11 +7,11 @@ import { test } from "node:test";
 
 process.env.DATABASE_PATH = path.join(tmpdir(), `mapviu-orders-${randomUUID()}.sqlite`);
 const { db } = await import("../src/lib/db");
-const { createOrder, deleteOrder, getOrderForUser, listOrdersForUser, OrderError, updateOrder } =
+const { createOrder, deleteOrder, getOrderForUser, listOrdersForUser, matchOrderProperties, OrderError, updateOrder } =
   await import("../src/lib/order-service");
 
 db.exec("CREATE TABLE user (id TEXT PRIMARY KEY)");
-for (const migration of ["001_foundation.sql", "013_broker_orders.sql"]) {
+for (const migration of ["001_foundation.sql", "002_listing_details.sql", "006_syrian_listings.sql", "008_listing_publication.sql", "013_broker_orders.sql", "018_order_preferences.sql"]) {
   db.exec(readFileSync(path.join(process.cwd(), "migrations", migration), "utf8"));
 }
 for (const [userId, orgId] of [["broker-a", "org-a"], ["broker-b", "org-b"]]) {
@@ -52,6 +52,28 @@ test("editing requires the current version; deleting is audited", () => {
   deleteOrder("broker-a", created.id, updated.version);
   assert.equal(getOrderForUser("broker-a", created.id), undefined);
   assert.equal(db.prepare("SELECT action FROM audit_events WHERE subject_id = ? ORDER BY rowid DESC LIMIT 1").get(created.id)?.action, "broker_order.deleted");
+});
+
+test("structured requests match only available office listings at the requested price and term", () => {
+  const preferences = { intent: "rent", propertyType: "apartment", rentTermMonths: 3, location: "yafour",
+    minBudget: 500, maxBudget: 600, currency: "USD", minArea: 100, maxArea: 150 };
+  const order = createOrder("broker-a", { preferences, clientName: "Buyer", clientPhone: "123456", status: "fulfilled" });
+  assert.deepEqual(order.preferences, preferences);
+  assert.equal(order.status, "fulfilled");
+  assert.equal(listOrdersForUser("broker-a", "123456").items[0].id, order.id);
+  assert.throws(() => matchOrderProperties("broker-a", { ...preferences, minArea: 151 }), OrderError);
+  const insert = db.prepare(`INSERT INTO listings (id, organization_id, created_by_user_id, title, offer_type,
+    property_type, offer_mode, rent_price, rent_currency, rent_term_months, area_square_meters, location_text, status,
+    sale_price, sale_currency) VALUES (?, ?, ?, 'Test', 'sale', 'apartment', 'both', 600, 'USD', 3, 100, 'Yafour', ?, 10000, 'SYP')`);
+  insert.run("match", "org-a", "broker-a", "available");
+  insert.run("another", "org-b", "broker-b", "available");
+  insert.run("sold", "org-a", "broker-a", "sold");
+  assert.deepEqual(matchOrderProperties("broker-a", preferences).items.map(row => row.id), ["match"]);
+  for (const change of [{ currency: "SYP" }, { rentTermMonths: 1 }, { propertyType: "land" }, { maxBudget: 599 },
+    { minArea: 101 }, { location: "%" }, { intent: "buy" }]) {
+    assert.equal(matchOrderProperties("broker-a", { ...preferences, ...change }).items.length, 0);
+  }
+  assert.equal(matchOrderProperties("broker-a", { ...preferences, intent: "buy", currency: "SYP", maxBudget: 10000 }).items.length, 1);
 });
 
 test("all fields are required and expired brokers can only read", () => {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderStatuses, propertyTypes } from "@/lib/order-preferences";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ClipboardList, Plus, Search } from "lucide-react";
@@ -49,11 +50,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         {result.items.map((order) => <li key={order.id} className="flex min-w-0 items-center gap-3 px-3 py-4 hover:bg-[var(--ui-primary-subtle)] sm:gap-5 sm:px-4">
           <Link href={`/broker/orders/${order.id}`} className="min-w-0 flex-1 py-1">
             <span className="block truncate text-sm font-semibold text-[var(--ui-text)]">{order.listingName}</span>
-            <span className="mt-1 block line-clamp-2 whitespace-pre-line text-sm text-[var(--ui-text-secondary)]">{order.requestText}</span>
-            <span className="mt-2 block text-xs text-[var(--ui-text-secondary)]">{order.ownerName} · <time dateTime={order.updatedAt}>{date(order.updatedAt)}</time></span>
+            <span className="mt-1 block truncate text-xs text-primary">{[
+              t(locale, orderStatuses[order.status]),
+              order.preferences && (order.preferences.intent === "rent" ? t(locale, "Rent") : locale === "ar" ? "شراء" : "Buy"),
+              order.preferences?.propertyType && t(locale, propertyTypes[order.preferences.propertyType as keyof typeof propertyTypes]),
+              order.preferences?.location,
+            ].filter(Boolean).join(" · ")}</span>
+            {order.requestText && <span className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-[var(--ui-text-secondary)]">{order.requestText}</span>}
+            <span className="mt-2 block text-xs text-[var(--ui-text-secondary)]">{order.clientName || order.ownerName} · <time dateTime={order.updatedAt}>{date(order.updatedAt)}</time></span>
           </Link>
-          <a href={`tel:${order.ownerPhone.replace(/[^+\d]/g, "")}`} aria-label={`${t(locale, "Owner phone")}: ${order.ownerPhone}`}
-            className="max-w-28 shrink-0 truncate text-xs font-semibold text-[var(--ui-primary)] hover:underline sm:max-w-none sm:text-sm" dir="ltr">{order.ownerPhone}</a>
+          <a href={`tel:${(order.clientPhone || order.ownerPhone).replace(/[^+\d]/g, "")}`} aria-label={`${t(locale, order.clientPhone ? "Client phone" : "Owner phone")}: ${order.clientPhone || order.ownerPhone}`}
+            className="max-w-28 shrink-0 truncate text-xs font-semibold text-[var(--ui-primary)] hover:underline sm:max-w-none sm:text-sm" dir="ltr">{order.clientPhone || order.ownerPhone}</a>
         </li>)}
       </ul>}
       {result.pageCount > 1 && <nav className="mt-6 flex items-center justify-between gap-4 text-sm" aria-label={t(locale, "Orders")}>

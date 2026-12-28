@@ -36,16 +36,24 @@ try {
   await audit(page);
   const title = `Follow-up ${Date.now()}`;
   await page.getByRole("link", { name: "New order" }).click();
+  let matches = 0;
+  page.on("request", request => { if (request.url().endsWith("/api/broker/orders/matches")) matches++; });
   await page.getByLabel("Listing name").fill(title);
   await page.getByLabel("Order details").fill("Client requests a ground-floor apartment.\nCall back next week.");
-  await page.getByLabel("Owner name").fill("Example Owner");
-  await page.getByLabel("Owner phone").fill("+963 999 111 222");
+  await page.getByLabel("Client name").fill("Example Client");
+  await page.getByLabel("Client phone").fill("+963 999 111 222");
+  await page.getByLabel("Preferred location").fill(title);
   await audit(page);
   await page.getByRole("button", { name: "Create order" }).click();
   await page.waitForURL(/\/broker\/orders\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").at(-1);
   assert.ok(id);
   await page.getByRole("heading", { name: title }).waitFor();
+  assert.equal(matches, 0);
+  assert.equal(await page.getByLabel("Preferred location").inputValue(), title);
+  await page.getByRole("button", { name: "Find matching properties" }).click();
+  await page.getByText("No matching properties.").waitFor({ timeout: 5000 });
+  assert.equal(matches, 1);
   await audit(page);
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
   await page.screenshot({ path: "data/order-detail-mobile.png", fullPage: true });
@@ -54,14 +62,21 @@ try {
   await beta.addCookies([{ name: "mapviu_locale", value: "en", url: origin }]);
   await signIn(beta, "broker.beta@mapviu.test");
   assert.equal((await beta.request.get(`${origin}/api/broker/orders/${id}`)).status(), 404);
-  assert.equal((await beta.request.patch(`${origin}/api/broker/orders/${id}`, { data: {
+  const attemptEdit = orderId => beta.request.patch(`${origin}/api/broker/orders/${orderId}`, { data: {
     listingName: title, requestText: "Unauthorized edit", ownerName: "Other Owner", ownerPhone: "+963 999 111 222", expectedVersion: 1,
-  } })).status(), 404);
+  } });
+  const missing = await attemptEdit("missing");
+  const denied = await attemptEdit(id);
+  // Expired test accounts are rejected before the order lookup.
+  assert.ok([403, 404].includes(denied.status()));
+  assert.equal(denied.status(), missing.status());
+  assert.deepEqual(await denied.json(), await missing.json());
   await beta.close();
 
   await page.getByLabel("Order details").fill("Updated follow-up note with a longer request for a ground-floor apartment.");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.getByRole("status").filter({ hasText: "Order saved." }).waitFor();
+  assert.equal(matches, 1);
   await page.goto(`${origin}/broker/orders`);
   await page.waitForLoadState("networkidle");
   await page.getByRole("searchbox", { name: "Search orders" }).fill(title);
@@ -95,15 +110,12 @@ try {
   assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
   await audit(page);
+  await alpha.addCookies([{ name: "mapviu_locale", value: "en", url: origin }]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${origin}/broker/orders`);
+  await page.getByRole("heading", { name: "Orders" }).waitFor();
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
   await alpha.close();
-
-  const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await desktop.addCookies([{ name: "mapviu_locale", value: "en", url: origin }]);
-  const desktopPage = await signIn(desktop, "broker.alpha@mapviu.test");
-  await desktopPage.goto(`${origin}/broker/orders`);
-  await desktopPage.getByRole("heading", { name: "Orders" }).waitFor();
-  assert.ok((await desktopPage.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
-  await desktop.close();
   console.log("Orders workflow passed: create, edit, search, delete, tenant isolation, RTL, mobile/desktop, accessibility.");
 } finally {
   await browser.close();

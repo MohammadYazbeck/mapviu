@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { FeatureCollection, Polygon } from "geojson";
+import { ringCenter } from "./ring-center";
 
 type Parcel = { type: "Feature"; geometry: Polygon; bbox: [number, number, number, number]; properties: {
   number: string | null; zone: number; area_sqm: number; needs_review: boolean;
@@ -18,6 +19,10 @@ function loadCatalog(): Catalog {
   const parsed = JSON.parse(raw.toString()) as FeatureCollection;
   catalog = { version: createHash("sha256").update(raw).digest("hex").slice(0, 16), features: parsed.features as Parcel[] };
   return catalog;
+}
+
+export function parcelCatalogVersion() {
+  return loadCatalog().version;
 }
 
 function bboxDistance(parcel: Parcel, latitude: number, longitude: number): number {
@@ -69,4 +74,37 @@ export function isParcelNearPin(key: string, latitude: number, longitude: number
   const parcel = parcelForKey(key);
   if (!parcel) return false;
   return nearbyParcels(latitude, longitude).some((candidate) => candidate.key === key);
+}
+
+export function listingSite(key: string) {
+  const parcel = parcelForKey(key);
+  if (!parcel) return null;
+  const rings = parcel.geometry.coordinates;
+  const pin = ringCenter(rings[0]);
+  // A concave outline or a hole can leave the centroid outside the land.
+  // In that case use the widest interior interval across the centroid.
+  const crossings: number[] = [];
+  for (const ring of rings) {
+    for (let i = 1; i < ring.length; i++) {
+      const [x0, y0] = ring[i - 1], [x1, y1] = ring[i];
+      if ((y0 > pin.latitude) !== (y1 > pin.latitude)) {
+        crossings.push(x0 + (pin.latitude - y0) * (x1 - x0) / (y1 - y0));
+      }
+    }
+  }
+  crossings.sort((a, b) => a - b);
+  let widest = 0;
+  let longitude = pin.longitude;
+  for (let i = 1; i < crossings.length; i += 2) {
+    const left = crossings[i - 1], right = crossings[i];
+    if (pin.longitude > left && pin.longitude < right) {
+      longitude = pin.longitude;
+      break;
+    }
+    if (right - left > widest) {
+      widest = right - left;
+      longitude = (left + right) / 2;
+    }
+  }
+  return { key, number: parcel.number, areaSqm: parcel.areaSqm, pin: { latitude: pin.latitude, longitude } };
 }

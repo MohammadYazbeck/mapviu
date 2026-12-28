@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useRef, useState } from "react";
 import { Download, FileText, Image as ImageIcon, Plus, Trash2 } from "lucide-react";
 import type { ListingDocument } from "@/lib/listing-document-service";
 import { useLocale } from "@/components/locale-provider";
@@ -25,16 +25,15 @@ export function DocumentManager({ listingId, initial, readOnly = false }: { list
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file) return;
-    const input = event.currentTarget.elements.namedItem("file") as HTMLInputElement;
+  const fileInput = useRef<HTMLInputElement>(null);
+  async function add() {
+    if (!file || name.trim().length < 2) return;
     setBusy(true); setError(""); setMessage("");
     try {
       const document = await uploadListingDocument(listingId, name, file);
       setDocuments((current) => [...current, document]);
       setName(""); setFile(null);
-      input.value = "";
+      if (fileInput.current) fileInput.current.value = "";
       setMessage(ar ? "تمت إضافة المستند." : "Document added.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not upload document.");
@@ -78,19 +77,19 @@ export function DocumentManager({ listingId, initial, readOnly = false }: { list
           className="flex size-10 shrink-0 items-center justify-center rounded-md text-[var(--ui-warning)] hover:bg-[var(--ui-accent-subtle)] disabled:opacity-50"><Trash2 size={18} aria-hidden="true" /></button>}
       </li>)}
     </ul>}
-    {!readOnly && documents.length < 5 && <form onSubmit={(event) => void add(event)} className="workspace-form mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+    {!readOnly && documents.length < 5 && <div className="workspace-form mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
       <label className="block min-w-0 text-sm font-medium">{ar ? "اسم المستند" : "Document name"}
-        <input required minLength={2} maxLength={120} value={name} onChange={(event) => setName(event.target.value)}
+        <input maxLength={120} value={name} onChange={(event) => setName(event.target.value)}
           className="mt-1.5 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--ui-primary)]" />
       </label>
       <label className="block min-w-0 text-sm font-medium">{ar ? "الملف (PDF أو صورة)" : "File (PDF or image)"}
-        <input required name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"
+        <input ref={fileInput} type="file" accept="application/pdf,image/jpeg,image/png,image/webp"
           onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-1.5 block w-full min-w-0 text-xs file:me-2 file:rounded-md file:border file:border-[var(--ui-border)] file:bg-white file:px-2 file:py-2.5 file:text-[var(--ui-primary)]" />
       </label>
-      <button disabled={busy || !file} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)] disabled:opacity-50">
+      <button type="button" onClick={add} disabled={busy || !file || name.trim().length < 2} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)] disabled:opacity-50">
         <Plus size={17} aria-hidden="true" />{ar ? "إضافة" : "Add"}
       </button>
-    </form>}
+    </div>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="mt-3 text-sm text-[var(--ui-primary-hover)]">{message}</p>}
   </section>;

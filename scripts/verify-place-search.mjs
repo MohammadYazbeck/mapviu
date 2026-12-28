@@ -53,7 +53,7 @@ try {
     assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1);
     if (width === 390) await page.screenshot({ path: "data/place-search-mobile.png" });
     await page.getByRole("button", { name: /Damascus.*Syria/ }).click();
-    await page.getByRole("button", { name: "Google", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Map settings", exact: true }).waitFor();
     if (width === 390) {
       await page.waitForTimeout(10000);
       const tiles = await page.locator(".leaflet-tile").evaluateAll((images) => ({

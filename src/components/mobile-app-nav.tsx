@@ -3,10 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Building2, ClipboardList, House, LayoutDashboard, Map as MapIcon, Plus, UserRound, UsersRound } from "lucide-react";
+import { Building2, ClipboardList, House, LayoutDashboard, Map as MapIcon, MessageSquareWarning, Plus, UserRound, UsersRound } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 
-export function MobileAppNav({ role, brokerAccess, brokerPhotoId }: {
+export function MobileAppNav({ role, brokerAccess, brokerPhotoId, pending }: {
+  pending: number;
   role: "broker" | "admin"; brokerAccess?: "active" | "expired" | "other"; brokerPhotoId?: string | null;
 }) {
   const pathname = usePathname();
@@ -29,6 +30,7 @@ export function MobileAppNav({ role, brokerAccess, brokerPhotoId }: {
   ] : [
     { href: "/admin", label: "Overview", active: pathname === "/admin", icon: LayoutDashboard },
     { href: "/admin/brokers", label: "Brokers", active: pathname.startsWith("/admin/brokers"), icon: UsersRound },
+    { href: "/admin/reports", label: "Reports", active: pathname === "/admin/reports", icon: MessageSquareWarning },
     { href: "/", label: "Map", active: pathname === "/", icon: MapIcon },
   ];
 
@@ -54,7 +56,9 @@ export function MobileAppNav({ role, brokerAccess, brokerPhotoId }: {
               <Icon size={20} strokeWidth={item.active ? 2.2 : 1.8} aria-hidden="true" />}
           </span>}
           {isAdd && <span className="flex size-8 items-center justify-center rounded-full bg-[var(--ui-primary)] text-white"><Plus size={19} aria-hidden="true" /></span>}
-          <span className="break-words">{t(item.label)}</span>
+          <span className="break-words">{t(item.label)}
+            {item.href === "/admin/reports" && pending > 0 && <span className="ms-1 rounded-full bg-[var(--ui-accent-subtle)] px-1.5 font-semibold text-[var(--ui-warning)]">{pending}</span>}
+          </span>
         </Link>;
       })}
     </div>

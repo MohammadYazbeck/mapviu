@@ -1,29 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer } from "react-leaflet";
+import { MapContainer, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { FeatureCollection, Geometry } from "geojson";
-import { BaseMapControl, BaseMapLayer, DEFAULT_BASE_MAP } from "@/components/map/base-map";
+import { BaseMapLayer } from "@/components/map/base-map";
+import { MapSettings, useMapSettings } from "@/components/map/map-settings";
 import {
   CameraHud,
   CenterReticle,
-  FitToBounds,
+  MapViewport,
   FitToSiteButton,
 } from "@/components/map/overlay-controls";
 import {
   ParcelClickSelector,
   ParcelDetails,
   ParcelLabels,
-  ParcelVisibilityToggle,
   SelectedParcelOutline,
   VisibleParcelLayer,
 } from "@/components/map/parcel-layers";
 import { SearchControl } from "@/components/map/search-control";
+import { ListingPins } from "@/components/map/listing-pins";
+import { FrontageRuler } from "@/components/map/frontage-ruler";
+import type { MapListing } from "@/lib/listing-service";
 import { boundsOfFeatureCollection, centroidOf, transformGeojson } from "@/components/map/geometry";
 import {
-  type BaseMap,
   type OverlayTransform,
   type ParcelFeature,
   type ParcelProps,
@@ -60,20 +62,64 @@ function addPlanningMarkings(
   }
 }
 
-export default function MapView({ canManageOverlay, initialOverlayTransform }: {
+function readReturnView(key: string) {
+  try {
+    const view = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (Number.isFinite(view?.lat) && Math.abs(view.lat) < 90 && Number.isFinite(view.lng) &&
+      Number.isInteger(view.zoom) && view.zoom >= 3 && view.zoom <= 22 &&
+      (view.index === null || (Number.isSafeInteger(view.index) && view.index >= 0))) {
+      return view as { lat: number; lng: number; zoom: number; index: number | null };
+    }
+  } catch { /* Storage is optional. */ }
+  return null;
+}
+
+function saveView(key: string, map: L.Map | null, index: number | null) {
+  if (!map) return;
+  const { lat, lng } = map.getCenter();
+  try {
+    localStorage.setItem(key, JSON.stringify({ lat, lng, zoom: map.getZoom(), index }));
+  } catch { /* The map also works without browser storage. */ }
+}
+
+export default function MapView({ canManageOverlay, initialOverlayTransform, listings, userId, canCreate, catalogVersion }: {
+  canCreate: boolean;
+  catalogVersion: string;
+  userId: string;
+  listings: MapListing[];
   canManageOverlay: boolean;
   initialOverlayTransform: OverlayTransform;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const [offline, setOffline] = useState(() => !navigator.onLine);
+  const [connection, setConnection] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<FeatureCollection<Geometry, ParcelProps> | null>(null);
-  const [selected, setSelected] = useState<Selection | null>(null);
-  const [baseMap, setBaseMap] = useState<BaseMap>(DEFAULT_BASE_MAP);
-  const [showParcels, setShowParcels] = useState(true);
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [measuring, setMeasuring] = useState(false);
+  const returnKey = `mapivu.map.view.v1:${userId}:${catalogVersion}`;
+  const searchKey = `${returnKey}:search`;
+  const [searchReset, setSearchReset] = useState(0);
+  const [returnView] = useState(() => readReturnView(returnKey));
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(returnView?.index ?? null);
+  useEffect(() => {
+    if (!map) return;
+    const remember = () => saveView(returnKey, map, selectedIndex);
+    remember();
+    map.on("moveend", remember);
+    return () => { map.off("moveend", remember); };
+  }, [map, returnKey, selectedIndex]);
+  const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
+  const { settings, update } = useMapSettings(userId);
+  const { baseMap, boundaries, numbers, pins } = settings;
   const [overlayTransform, setOverlayTransform] = useState(initialOverlayTransform);
   const [initialBounds, setInitialBounds] = useState<L.LatLngBounds | null>(null);
 
   function selectParcel(selection: Selection | null) {
-    setSelected(selection);
+    setMeasuring(false);
+    if (selection) map?.fire("mapivu:property-selected");
+    setSelectedIndex(selection?.index ?? null);
   }
 
   useEffect(() => {
@@ -97,17 +143,44 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
   }, [canManageOverlay]);
 
   useEffect(() => {
+    const lost = () => setOffline(true);
+    const restored = () => {
+      setOffline(false);
+      setLoadFailed(false);
+      setConnection(value => value + 1);
+    };
+    window.addEventListener("offline", lost);
+    window.addEventListener("online", restored);
+    return () => {
+      window.removeEventListener("offline", lost);
+      window.removeEventListener("online", restored);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (data || offline) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     Promise.all([
-      fetch("/api/map/data/parcels_wgs84.geojson").then((response) => response.json() as Promise<FeatureCollection<Geometry, ParcelProps>>),
-      fetch("/api/map/data/parcel-land-use.json")
+      fetch("/api/map/data/parcels_wgs84.geojson", { signal }).then((response) => {
+        if (!response.ok) throw new Error("Property data unavailable");
+        return response.json() as Promise<FeatureCollection<Geometry, ParcelProps>>;
+      }),
+      fetch("/api/map/data/parcel-land-use.json", { signal })
         .then((response) => response.ok ? response.json() as Promise<LandUseAnnotations> : null)
         .catch(() => null),
     ]).then(([geojson, annotations]) => {
+        if (controller.signal.aborted) return;
+        const bounds = boundsOfFeatureCollection(geojson);
+        if (!bounds.isValid()) throw new Error("Invalid property bounds");
         addPlanningMarkings(geojson, annotations);
-        setInitialBounds(boundsOfFeatureCollection(geojson));
+        setInitialBounds(bounds);
         setData(geojson);
+      }).catch(() => {
+        if (!controller.signal.aborted) setLoadFailed(true);
       });
-  }, []);
+    return () => controller.abort();
+  }, [data, offline, attempt]);
 
   const transformOrigin = useMemo(
     () => initialBounds?.getCenter() ?? null,
@@ -125,58 +198,88 @@ export default function MapView({ canManageOverlay, initialOverlayTransform }: {
   );
 
   const activeSelection = useMemo(() => {
-    if (!selected || !transformedData) return null;
+    if (selectedIndex === null || !transformedData) return null;
 
-    const feature = transformedData.features[selected.index] as ParcelFeature | undefined;
+    const feature = transformedData.features[selectedIndex] as ParcelFeature | undefined;
     if (!feature) return null;
 
     return {
-      index: selected.index,
+      index: selectedIndex,
       feature,
       props: feature.properties,
       center: centroidOf(feature),
     };
-  }, [selected, transformedData]);
+  }, [selectedIndex, transformedData]);
 
-  if (!transformedData) {
+  if (!transformedData || !transformedBounds) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[var(--ui-text)] text-sm font-medium text-white/80">
-        {t("Loading parcels...")}
+        <div role="status" className="text-center">
+          {offline ? t("Connection lost") : loadFailed ? t("Could not load properties.") : t("Loading parcels...")}
+          {loadFailed && !offline && <button className="mx-auto mt-3 block min-h-11 rounded-lg bg-white px-4 text-[var(--ui-text)]"
+            onClick={() => { setLoadFailed(false); setAttempt(value => value + 1); }}>{t("Retry")}</button>}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mapivu-map relative h-full w-full overflow-hidden bg-[var(--ui-text)]" dir="ltr">
+    <div className="mapivu-map relative h-full w-full overflow-hidden bg-[var(--ui-text)]" dir="ltr" data-offline={offline} data-measuring={measuring}>
+      {offline && <div role="alert" dir={locale === "ar" ? "rtl" : "ltr"}
+        className="pointer-events-none absolute inset-x-0 top-[44%] z-[1300] mx-auto w-fit rounded-lg bg-[var(--ui-text)] px-4 py-2 text-sm font-medium text-white shadow-lg">
+        {t("Connection lost")}
+      </div>}
       <MapContainer
-        center={[33.51, 36.11]}
-        zoom={14}
+        ref={setMap}
+        center={returnView ? [returnView.lat, returnView.lng] : undefined}
+        zoom={returnView?.zoom}
+        bounds={returnView ? undefined : transformedBounds}
+        boundsOptions={{ padding: [20, 20], animate: false }}
+        touchZoom
+        doubleClickZoom={!L.Browser.mobile}
+        bounceAtZoomLimits={false}
         minZoom={3}
         maxZoom={22}
         className="h-full w-full bg-slate-100"
         preferCanvas
         zoomControl={false}
       >
-        <BaseMapLayer baseMap={baseMap} />
-        <SearchControl data={transformedData} baseMap={baseMap} selectedIndex={activeSelection?.index ?? null} onSelect={selectParcel} />
-        <BaseMapControl value={baseMap} onChange={setBaseMap} />
-        {!activeSelection && <ParcelVisibilityToggle visible={showParcels} onChange={setShowParcels} />}
-        <FitToBounds bounds={transformedBounds} />
-        {!activeSelection && <FitToSiteButton bounds={transformedBounds} />}
+        <BaseMapLayer key={connection} baseMap={baseMap} />
+        <div hidden={measuring}>
+          <SearchControl key={searchReset} storageKey={searchKey} offline={offline} data={transformedData} baseMap={baseMap} selectedIndex={activeSelection?.index ?? null}
+            navigationSlot={navigationSlot} onSelect={selectParcel} />
+        </div>
+        {!activeSelection && <ZoomControl position="topleft" zoomInTitle={t("Zoom in")} zoomOutTitle={t("Zoom out")} />}
+        <MapViewport />
+        {!activeSelection && <FitToSiteButton bounds={transformedBounds} onReset={() => {
+          try {
+            localStorage.removeItem(searchKey);
+            localStorage.removeItem(returnKey);
+          } catch { /* Storage is optional. */ }
+          setSearchReset(value => value + 1);
+        }} />}
         {!activeSelection && <CameraHud transform={overlayTransform} />}
-        <ParcelClickSelector data={transformedData} onSelect={selectParcel} />
-        {showParcels && <ParcelLabels data={transformedData} />}
+        {!measuring && <ParcelClickSelector data={transformedData} onSelect={selectParcel} />}
+        {!measuring && boundaries && numbers && <ParcelLabels data={transformedData} selectedIndex={selectedIndex} />}
         <VisibleParcelLayer
+          measuring={measuring}
           data={transformedData}
           layerKey={`${overlayTransform.lat}-${overlayTransform.lng}-${overlayTransform.rotationDeg}-${overlayTransform.scale}`}
-          visible={showParcels}
+          visible={boundaries}
           onSelect={selectParcel}
         />
         <SelectedParcelOutline selected={activeSelection} />
+        {!measuring && pins && <ListingPins listings={listings} data={transformedData} selected={!!activeSelection} onOpen={() => { map?.fire("mapivu:property-selected"); selectParcel(null); }} />}
       </MapContainer>
 
-      <CenterReticle />
-      {activeSelection && <ParcelDetails selected={activeSelection} onClose={() => setSelected(null)} />}
+      {!measuring && <CenterReticle />}
+      {!measuring && <MapSettings settings={settings} update={update} broker={!canManageOverlay} selected={!!activeSelection} />}
+      {measuring && map && <FrontageRuler map={map} onClose={() => setMeasuring(false)} />}
+      {activeSelection && !measuring && <ParcelDetails offline={offline} key={activeSelection.index} selected={activeSelection} navigationRef={setNavigationSlot}
+        onMeasure={() => setMeasuring(true)}
+        createKey={canCreate ? `${catalogVersion}:${activeSelection.index}` : null}
+        onLeave={() => saveView(returnKey, map, activeSelection.index)}
+        listings={listings.filter(listing => listing.parcelIndex === activeSelection.index)} onClose={() => selectParcel(null)} />}
     </div>
   );
 }

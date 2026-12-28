@@ -11,15 +11,17 @@ import { getBrokerPhotoId } from "@/lib/broker-profile-photo";
 import { t } from "@/lib/locale";
 import { Map as MapIcon } from "lucide-react";
 import { BrokerInstallOffer } from "@/components/install-app-provider";
+import { pendingReports } from "@/lib/report-service";
 
 export async function WorkspaceHeader({ role, brokerAccess }: {
   role: "broker" | "admin";
   brokerAccess?: "active" | "expired" | "other";
 }) {
   const locale = await getLocale();
-  const session = role === "broker" && (brokerAccess === "active" || brokerAccess === "expired")
+  const session = role === "admin" || brokerAccess === "active" || brokerAccess === "expired"
     ? await auth.api.getSession({ headers: await headers() }) : null;
-  const brokerPhotoId = session ? getBrokerPhotoId(session.user.id) : null;
+  const brokerPhotoId = session && role === "broker" ? getBrokerPhotoId(session.user.id) : null;
+  const pending = session && role === "admin" ? pendingReports(session.user.id) : 0;
   const home = role === "broker" ? "/broker" : "/admin";
   return <>
     <header className="sticky top-0 z-40 border-b border-[var(--ui-border)] bg-white px-4 lg:px-8">
@@ -28,7 +30,7 @@ export async function WorkspaceHeader({ role, brokerAccess }: {
           className="shrink-0 rounded-sm focus-visible:outline-offset-4">
           <Image src="/logo.png" width={178} height={55} alt="Mapivu" className="h-8 w-auto lg:h-9" priority />
         </Link>
-        <DesktopNavigation role={role} brokerAccess={brokerAccess} />
+        <DesktopNavigation role={role} brokerAccess={brokerAccess} pending={pending} />
         <div className={`shrink-0 items-center gap-1.5 ${role === "broker" && brokerAccess !== "other" ? "hidden lg:flex" : "flex"}`}>
           <LocaleSwitcher /><SignOutButton />
         </div>
@@ -38,7 +40,7 @@ export async function WorkspaceHeader({ role, brokerAccess }: {
         </Link>}
       </div>
     </header>
-    <MobileAppNav role={role} brokerAccess={brokerAccess} brokerPhotoId={brokerPhotoId} />
+    <MobileAppNav role={role} brokerAccess={brokerAccess} brokerPhotoId={brokerPhotoId} pending={pending} />
     {role === "broker" && (brokerAccess === "active" || brokerAccess === "expired") && <BrokerInstallOffer />}
   </>;
 }

@@ -27,12 +27,14 @@ export async function POST(request: Request, context: RouteContext<"/api/broker/
   }
   if (!body || typeof body !== "object" || !("hours" in body) || typeof body.hours !== "number" ||
     !("showPrice" in body) || typeof body.showPrice !== "boolean" ||
-    !("showContact" in body) || typeof body.showContact !== "boolean") {
+    !("showContact" in body) || typeof body.showContact !== "boolean" ||
+    ("showLocation" in body && typeof body.showLocation !== "boolean")) {
     return Response.json({ error: "Invalid share settings." }, { status: 400 });
   }
   const { id } = await context.params;
   try {
-    return Response.json(createShareLink(session.user.id, id, body.hours, body.showPrice, body.showContact), { status: 201 });
+    const showLocation = !("showLocation" in body) || body.showLocation === true;
+    return Response.json(createShareLink(session.user.id, id, body.hours, body.showPrice, body.showContact, showLocation), { status: 201 });
   } catch (error) {
     if (error instanceof ShareError || error instanceof ListingError) {
       return Response.json({ error: error.message }, { status: error.status });

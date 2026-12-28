@@ -1,5 +1,7 @@
 import { auth } from "@/lib/auth";
-import { ListingError, createListing, listListingsForUser, type ListingStatus } from "@/lib/listing-service";
+import { ListingError, createListing, searchListingsForUser } from "@/lib/listing-service";
+import { parseFilters } from "@/lib/listing-filters";
+import { exchangeRate } from "@/lib/exchange-rate";
 
 const statuses = new Set(["available", "sold", "rented", "archived"]);
 
@@ -12,9 +14,9 @@ export async function GET(request: Request) {
     return Response.json({ error: "Invalid status filter." }, { status: 400 });
   }
   try {
-    return Response.json(listListingsForUser(
-      session.user.id, url.searchParams.get("q") ?? "", rawStatus as ListingStatus | "all",
-      Number(url.searchParams.get("page") ?? "1"),
+    return Response.json(searchListingsForUser(
+      session.user.id, parseFilters(Object.fromEntries(url.searchParams)),
+      Number(url.searchParams.get("page") ?? "1"), exchangeRate()?.rate,
     ), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof ListingError) return Response.json({ error: error.message }, { status: error.status });

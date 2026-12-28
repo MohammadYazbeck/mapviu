@@ -32,7 +32,7 @@ try {
   await page.getByRole("button", { name: "تسجيل الدخول" }).last().click();
   await page.waitForURL("**/broker");
   await page.goto("http://localhost:3000/broker/listings/new");
-  await page.getByLabel("نوع العقار").waitFor();
+  await page.getByRole("group", { name: "نوع العقار" }).waitFor();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert(overflow <= 1, `Arabic broker form overflows by ${overflow}px`);
   await page.screenshot({ path: "data/listing-form-ar-mobile.png", fullPage: true });

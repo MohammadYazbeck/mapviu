@@ -15,6 +15,12 @@ try {
   const context = await browser.newContext({ viewport: { width: 375, height: 667 } });
   await context.addCookies([{ name: "mapviu_locale", value: "en", url: origin }]);
   const page = await context.newPage();
+  // Keep the Next.js dev badge from intercepting the bottom-left map controls.
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+    const style = document.createElement("style");
+    style.textContent = "nextjs-portal { display: none !important; }";
+    document.head.append(style);
+  }));
   await page.route("**/api/map-tiles/session", (route) => route.fulfill({ status: 502, json: { error: "Unavailable" } }));
   await page.route("**/api/geocoding", (route) => route.fulfill({ json: { locality: "Yafour" } }));
   await page.goto(`${origin}/sign-in`);
@@ -37,8 +43,29 @@ try {
 
   await page.goto(origin);
   await page.getByRole("button", { name: "Site plan" }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Hide properties" }).getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "Map settings" }).click();
+  const dialog = page.getByRole("dialog", { name: "Map settings" });
+  const boundaries = dialog.getByRole("switch", { name: "Property boundaries" });
+  const numbers = dialog.getByRole("switch", { name: "Property numbers" });
+  const pins = dialog.getByRole("switch", { name: "My listing pins" });
+  for (const toggle of [boundaries, numbers, pins]) assert.ok(await toggle.isChecked());
+  assert.equal(await dialog.getByRole("button", { name: "Google Satellite" }).getAttribute("aria-pressed"), "true");
+  await dialog.screenshot({ path: join(tmpdir(), "mapivu-settings-mobile.png") });
+  await boundaries.click();
+  assert.ok(await numbers.isDisabled());
+  await boundaries.click();
+  assert.ok(await numbers.isChecked());
+  await numbers.click();
+  await pins.click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".property-pin-icon").count(), 0);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  await page.getByRole("button", { name: "Map settings" }).click();
+  assert.ok(await boundaries.isChecked());
+  assert.ok(!await numbers.isChecked());
+  assert.ok(!await pins.isChecked());
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   const zoomText = page.locator(".mapivu-map").getByText(/^Zoom:/);
   await zoomText.waitFor();
   const fittedZoom = await zoomText.textContent();
@@ -62,7 +89,7 @@ try {
   assert.ok(attributionClear, "Map attribution should not overlap the bottom actions");
   await page.setViewportSize({ width: 280, height: 568 });
   const bottomControlsClear = await page.evaluate(() => {
-    const properties = document.querySelector('[aria-label="Hide properties"]')?.getBoundingClientRect();
+    const properties = document.querySelector('[aria-label="Map settings"]')?.getBoundingClientRect();
     const fit = document.querySelector('[aria-label="See whole map"]')?.getBoundingClientRect();
     return Boolean(properties && fit && properties.right < fit.left && document.documentElement.scrollWidth <= innerWidth + 1);
   });
@@ -79,13 +106,19 @@ try {
   assert.ok(!(await results.first().innerText()).includes("Zone"));
   await results.first().locator("button").first().click();
   await page.getByRole("button", { name: "Close property details" }).waitFor();
-  assert.ok(await results.first().locator("button").count() >= 2, "Duplicate results should remain after selection");
+  assert.equal(await results.count(), 0);
+  await page.getByRole("button", { name: /Search results: 1 of/ }).click();
   await results.first().locator("button").nth(1).click();
+  await page.getByRole("button", { name: /Search results: 2 of/ }).click();
   assert.equal(await results.first().locator("button").nth(1).getAttribute("aria-current"), "true");
   assert.doesNotMatch(await page.locator(".mapivu-map").innerText(), /\bAvailable\b/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await context.addCookies([{ name: "mapviu_locale", value: "ar", url: origin }]);
   await page.reload();
+  await page.getByRole("button", { name: "إعدادات الخريطة" }).click();
+  assert.ok(!await page.getByRole("switch", { name: "أرقام العقارات" }).isChecked());
+  await page.getByRole("dialog").screenshot({ path: join(tmpdir(), "mapivu-settings-ar.png") });
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "مخطط" }).click();
   await page.getByRole("searchbox", { name: "رقم العقار" }).fill(arabicDigits);
   await page.getByRole("button", { name: "بحث", exact: true }).click();

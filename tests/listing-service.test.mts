@@ -10,7 +10,10 @@ process.env.DATABASE_PATH = path.join(tmpdir(), `mapviu-listings-test-${randomUU
 const { db } = await import("../src/lib/db");
 const { changeListingStatus, createListing, getListingForUser, listListingsForUser, updateListing, publishListing, ListingError } =
   await import("../src/lib/listing-service");
-const { nearbyParcels } = await import("../src/lib/parcel-catalog");
+const { nearbyParcels, listingSite, parcelCatalogVersion } = await import("../src/lib/parcel-catalog");
+const { duplicateListing, searchListingsForUser } = await import("../src/lib/listing-service");
+const { parseFilters } = await import("../src/lib/listing-filters");
+const { exchangeRate, setExchangeRate } = await import("../src/lib/exchange-rate");
 
 db.exec("CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT, email TEXT)");
 for (const migration of ["001_foundation.sql", "002_listing_details.sql", "006_syrian_listings.sql", "008_listing_publication.sql", "009_listing_extras.sql", "010_listing_cover_index.sql", "011_listing_owner.sql"]) {
@@ -131,6 +134,20 @@ test("a broker explicitly attaches a nearby parcel and can remove the link", () 
   assert.equal(unlinked.parcelReferenceId, null);
 });
 
+test("map creation keeps independent offers linked to the exact drawing feature", () => {
+  const key = parcelCatalogVersion() + ":1991";
+  const site = listingSite(key);
+  assert.ok(site);
+  assert.equal(listingSite("deadbeefdeadbeef:1991"), null);
+  const first = createListing("broker-a", { ...input, ...site.pin, areaSquareMeters: 300, parcelKey: site.key });
+  const second = createListing("broker-a", { ...input, ...site.pin, areaSquareMeters: 150, parcelKey: site.key });
+  assert.notEqual(first.id, second.id);
+  assert.equal(first.parcelReferenceId, second.parcelReferenceId);
+  assert.equal(first.areaSquareMeters, 300);
+  assert.equal(second.areaSquareMeters, 150);
+  assert.equal(listingSite(key)?.areaSqm, site.areaSqm);
+});
+
 test("listing notes can be omitted, short, or cleared", () => {
   const created = createListing("broker-a", { ...input, description: undefined });
   assert.equal(created.description, "");
@@ -168,6 +185,71 @@ test("edits validate fields and reject stale versions", () => {
   assert.equal(updated.version, 2);
   assert.throws(() => updateListing("broker-a", listingId, 1, input),
     (error) => error instanceof ListingError && error.status === 409);
+});
+
+test("name-only drafts are private and require complete details and a photo to publish", () => {
+  const draft = { saveAsDraft: true, title: "Incomplete property" };
+  assert.throws(() => createListing("broker-a", { ...draft, title: " " }), ListingError);
+  assert.throws(() => createListing("broker-a", { ...draft, areaSquareMeters: -1 }), ListingError);
+  const created = createListing("broker-a", draft);
+  assert.equal(created.publicationState, "draft");
+  assert.equal(created.areaSquareMeters, null);
+  assert.equal(created.salePrice, null);
+  assert.equal(created.locationText, "");
+  const edit = updateListing("broker-a", created.id, created.version, { ...draft, city: "Yafour" });
+  assert.equal(edit.city, "Yafour");
+  assert.throws(() => updateListing("broker-a", created.id, created.version, draft), /changed/);
+  db.prepare("INSERT INTO listing_images (id, listing_id, storage_key) VALUES (?, ?, ?)")
+    .run("draft-photo", created.id, "test/draft-photo");
+  assert.throws(() => publishListing("broker-a", created.id, edit.version), /price is required/);
+  const ready = updateListing("broker-a", created.id, edit.version, input);
+  const published = publishListing("broker-a", created.id, ready.version);
+  assert.equal(published.publicationState, "published");
+  assert.throws(() => updateListing("broker-a", created.id, published.version, draft), /private drafts/);
+});
+
+test("owner search normalizes Syrian phones and duplicate detection requires the same property and office", () => {
+  const key = parcelCatalogVersion() + ":1991";
+  const site = listingSite(key)!;
+  const item = createListing("broker-a", { ...input, ...site.pin, parcelKey: key, ownerName: "OwnerTest",
+    ownerPhone: "+963 991-234-567", street: "West Avenue", title: "Lot ١٨٧" });
+  for (const q of ["OwnerTest", "West Avenue", "٠٩٩١٢٣٤٥٦٧", "00963991234567", "Lot 187"]) {
+    assert.equal(listListingsForUser("broker-a", q, "all", 1).items[0]?.id, item.id);
+  }
+  assert.equal(duplicateListing("broker-a", "0991234567", key)?.id, item.id);
+  assert.equal(duplicateListing("broker-a", "0991234567", key, item.id), null);
+  assert.equal(duplicateListing("broker-a", "0991234567", key + "1"), null);
+  assert.equal(duplicateListing("broker-a", "0991234568", key), null);
+  assert.equal(duplicateListing("broker-b", "0991234567", key), null);
+  assert.equal(listListingsForUser("broker-b", "0991234567", "all", 1).count, 0);
+});
+
+test("price ranges use the selected offer, monthly rent and the admin rate without mutating listings", () => {
+  db.exec(readFileSync(path.join("migrations", "022_exchange_rate.sql"), "utf8"));
+  db.exec("INSERT INTO user(id) VALUES ('admin'); INSERT INTO platform_roles (user_id, role) VALUES ('admin', 'super_admin')");
+  assert.throws(() => setExchangeRate("broker-a", 12000));
+  assert.throws(() => setExchangeRate("admin", 0));
+  const both = createListing("broker-a", { ...input, title: "FilterSuite 1", offerType: "both",
+    saleCurrency: "SYP", salePrice: 1140000000, rentPrice: 18000000, rentCurrency: "SYP", rentTermMonths: 3 });
+  const flat = createListing("broker-a", { ...input, title: "FilterSuite 2", propertyType: "apartment",
+    salePrice: 100000, floor: 0, bedrooms: 3, bathrooms: 2, areaSquareMeters: 150 });
+  const search = (values: Record<string, string>) => searchListingsForUser("broker-a",
+    parseFilters({ q: "FilterSuite", ...values }), 1, exchangeRate()?.rate).items.map(row => row.id);
+  assert.deepEqual(search({ priceMax: "100000" }), [flat.id]);
+  setExchangeRate("admin", 12000);
+  assert.deepEqual(search({ priceMin: "٥٠٠", priceMax: "500", offer: "rent" }), [both.id]);
+  assert.deepEqual(search({ priceMin: "600", priceMax: "94000" }), []);
+  assert.deepEqual(search({ priceMax: "500", offer: "sale" }), []);
+  assert.deepEqual(search({ currency: "SYP", priceMin: "1200000000" }), [flat.id]);
+  assert.deepEqual(search({ sort: "priceAsc", offer: "sale" }), [both.id, flat.id]);
+  assert.deepEqual(search({ sort: "priceDesc", priceMin: "90000" }), [flat.id, both.id]);
+  assert.deepEqual(search({ sort: "areaAsc" }), [flat.id, both.id]);
+  assert.deepEqual(search({ type: "land", land: "Residential" }), [both.id]);
+  assert.deepEqual(search({ type: "apartment", floorMax: "0", bedrooms: "3", bathrooms: "2", unit: "donum", areaMin: "0.15", areaMax: "0.15" }), [flat.id]);
+  assert.deepEqual(search({ type: "apartment", bedrooms: "4" }), []);
+  setExchangeRate("admin", 10000);
+  assert.deepEqual(search({ offer: "sale", priceMax: "100000" }), [flat.id]);
+  assert.equal(getListingForUser("broker-a", both.id)?.salePrice, 1140000000);
 });
 
 test("sale lifecycle respects offer type and suspension", () => {

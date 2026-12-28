@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BrokerOrder } from "@/lib/order-service";
 import { useLocale } from "@/components/locale-provider";
+import { orderStatuses } from "@/lib/order-preferences";
+import { OrderMatching, readPreferences } from "./order-matching";
 
 const inputClass = "mt-1.5 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 py-2.5 text-sm text-[var(--ui-text)] outline-none focus:border-[var(--ui-primary)] focus:ring-2 focus:ring-[var(--ui-primary)]/20";
 
@@ -22,6 +24,8 @@ export function OrderForm({ initial, initialListingName = "", initialOwnerName =
     setBusy(true); setError(""); setMessage("");
     const data = new FormData(event.currentTarget);
     const body = {
+      preferences: readPreferences(event.currentTarget),
+      clientName: data.get("clientName"), clientPhone: data.get("clientPhone"), status: data.get("status"),
       listingName: String(data.get("listingName") ?? ""),
       requestText: String(data.get("requestText") ?? ""),
       ownerName: String(data.get("ownerName") ?? ""),
@@ -36,7 +40,7 @@ export function OrderForm({ initial, initialListingName = "", initialOwnerName =
       if (!response.ok) throw new Error(result.error ?? "Could not save order.");
       if (!current) router.push(`/broker/orders/${result.id}`);
       else { setCurrent(result as BrokerOrder); setMessage(t("Order saved.")); router.refresh(); }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save order."); }
+    } catch (cause) { setError(t(cause instanceof Error ? cause.message : "Could not save order.")); }
     finally { setBusy(false); }
   }
 
@@ -55,24 +59,43 @@ export function OrderForm({ initial, initialListingName = "", initialOwnerName =
   }
 
   return <form onSubmit={save} className="workspace-form mt-7 max-w-2xl space-y-5">
-    <label className="block text-sm font-medium">{t("Listing name")}
-      <input name="listingName" required minLength={2} maxLength={120} defaultValue={initial?.listingName ?? initialListingName}
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className="block text-sm font-medium">{t("Client name")}
+        <input name="clientName" required={!initial?.ownerName && !initialOwnerName} minLength={2} maxLength={120}
+          defaultValue={initial?.clientName} autoComplete="off" className={inputClass} />
+      </label>
+      <label className="block text-sm font-medium">{t("Client phone")}
+        <input name="clientPhone" type="tel" dir="ltr" required={!initial?.ownerPhone && !initialOwnerPhone}
+          minLength={5} maxLength={40} defaultValue={initial?.clientPhone} autoComplete="off" className={inputClass} />
+      </label>
+      <label className="block text-sm font-medium">{t("Status")}
+        <select name="status" defaultValue={initial?.status} className={inputClass}>
+          {Object.entries(orderStatuses).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">{t("Listing name")}
+      <input name="listingName" minLength={2} maxLength={120} defaultValue={initial?.listingName ?? initialListingName}
         autoComplete="off" className={inputClass} />
-    </label>
+      </label>
+    </div>
+    <OrderMatching initial={initial?.preferences} inputClass={inputClass} />
     <label className="block text-sm font-medium">{t("Order details")}
-      <textarea name="requestText" required maxLength={5000} rows={8} defaultValue={initial?.requestText ?? ""}
-        className={`${inputClass} min-h-40 resize-y`} />
+      <textarea name="requestText" maxLength={5000} rows={3} defaultValue={initial?.requestText ?? ""}
+        className={`${inputClass} resize-y`} />
     </label>
-    <div className="grid gap-5 sm:grid-cols-2">
+    <details open={!!(initial?.ownerName || initialOwnerName || initial?.ownerPhone || initialOwnerPhone)}>
+    <summary className="cursor-pointer text-sm font-semibold text-primary">{t("Owner details")}</summary>
+    <div className="mt-3 grid gap-5 sm:grid-cols-2">
       <label className="block text-sm font-medium">{t("Owner name")}
-        <input name="ownerName" required minLength={2} maxLength={120} defaultValue={initial?.ownerName ?? initialOwnerName}
+        <input name="ownerName" minLength={2} maxLength={120} defaultValue={initial?.ownerName ?? initialOwnerName}
           autoComplete="off" className={inputClass} />
       </label>
       <label className="block text-sm font-medium">{t("Owner phone")}
-        <input name="ownerPhone" type="tel" required minLength={5} maxLength={40} defaultValue={initial?.ownerPhone ?? initialOwnerPhone}
+        <input name="ownerPhone" type="tel" minLength={5} maxLength={40} defaultValue={initial?.ownerPhone ?? initialOwnerPhone}
           autoComplete="off" dir="ltr" className={inputClass} />
       </label>
     </div>
+    </details>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     {message && <p role="status" className="text-sm text-[var(--ui-primary-hover)]">{message}</p>}
     <div className="flex flex-wrap items-center gap-3 border-t border-[var(--ui-border)] pt-5">

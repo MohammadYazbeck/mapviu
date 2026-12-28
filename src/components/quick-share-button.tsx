@@ -3,8 +3,10 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, ExternalLink, Share2, X } from "lucide-react";
+import { Check, ExternalLink, Share2, X } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
+import { ShareOptions, shareSettings } from "./share-options";
+import { ShareActions } from "./share-actions";
 import type { ShareLink } from "@/lib/share-service";
 
 export function QuickShareButton({ listingId, title, publicationState, version, status, hasPhoto, dataVersion, readOnly, compact = false }: {
@@ -18,7 +20,7 @@ export function QuickShareButton({ listingId, title, publicationState, version, 
   readOnly: boolean;
   compact?: boolean;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const [publishedHere, setPublishedHere] = useState(false);
   const needsPublish = publicationState === "draft" && !publishedHere;
@@ -26,7 +28,8 @@ export function QuickShareButton({ listingId, title, publicationState, version, 
   const headingId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [link, setLink] = useState("");
+  const [createdLink, setCreatedLink] = useState<ShareLink | null>(null);
+  const link = createdLink ? window.location.origin + "/s/" + createdLink.token : "";
   const [copied, setCopied] = useState(false);
 
   const unavailable = readOnly ? "Sharing is unavailable while your subscription is inactive."
@@ -39,7 +42,7 @@ export function QuickShareButton({ listingId, title, publicationState, version, 
 
   function open() {
     setError("");
-    setLink("");
+    setCreatedLink(null);
     setCopied(false);
     dialog.current?.showModal();
   }
@@ -65,13 +68,13 @@ export function QuickShareButton({ listingId, title, publicationState, version, 
       const response = await fetch(`/api/broker/listings/${listingId}/shares`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hours: Number(data.get("hours")), showPrice: data.has("showPrice"), showContact: data.has("showContact") }),
+        body: JSON.stringify(shareSettings(data)),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not create link.");
       const created = result as ShareLink;
       const url = `${window.location.origin}/s/${created.token}`;
-      setLink(url);
+      setCreatedLink(created);
       try {
         await navigator.clipboard.writeText(url);
         setCopied(true);
@@ -82,16 +85,6 @@ export function QuickShareButton({ listingId, title, publicationState, version, 
       setError(cause instanceof Error ? cause.message : "Could not create link.");
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setError("");
-    } catch {
-      setError(t("Could not copy link. Select and copy it manually."));
     }
   }
 
@@ -125,33 +118,20 @@ export function QuickShareButton({ listingId, title, publicationState, version, 
           <Link href={`/broker/listings/${listingId}`} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)]">
             {t("Open listing")}<ExternalLink size={16} aria-hidden="true" />
           </Link>
-        </div> : link ? <div>
+        </div> : createdLink ? <div>
           <p role="status" className="flex items-center gap-2 text-sm font-medium text-[var(--ui-primary-hover)]"><Check size={17} aria-hidden="true" />{t(copied ? "Link created and copied." : "Link created.")}</p>
           <label className="mt-4 block text-sm font-medium" htmlFor={`${headingId}-url`}>{t("Client link")}</label>
           <input id={`${headingId}-url`} value={link} readOnly onFocus={(event) => event.currentTarget.select()} dir="ltr"
             className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--ui-border)] bg-[var(--ui-page)] px-3 text-sm" />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void copy()} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)]">
-              <Copy size={16} aria-hidden="true" />{t("Copy")}
-            </button>
+            <ShareActions key={locale} path={"/s/" + createdLink.token} description={createdLink.descriptions[locale]} expiresAt={createdLink.expiresAt} />
             <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--ui-border)] px-4 text-sm font-semibold text-[var(--ui-primary-hover)] hover:bg-[var(--ui-primary-subtle)]">
               <ExternalLink size={16} aria-hidden="true" />{t("Open link")}
             </a>
           </div>
         </div> : <form onSubmit={(event) => void create(event)}>
           {needsPublish && <p className="mb-4 text-sm text-[var(--ui-text-secondary)]">{t("Publishing enables client links. It does not make the listing public.")}</p>}
-          <label className="block text-sm font-medium">{t("Expires after")}
-            <select name="hours" defaultValue="168" className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm">
-              <option value="1">{t("1 hour")}</option><option value="24">{t("1 day")}</option><option value="168">{t("7 days")}</option>
-            </select>
-          </label>
-          <div className="mt-4 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)]">
-            <label className="flex min-h-12 items-center justify-between gap-3 text-sm font-medium"><span>{t("Show price")}</span><input name="showPrice" type="checkbox" defaultChecked className="h-4 w-4 accent-[var(--ui-primary)]" /></label>
-            <label className="flex min-h-12 items-center justify-between gap-3 text-sm font-medium"><span>{t("Show contact")}</span><input name="showContact" type="checkbox" defaultChecked className="h-4 w-4 accent-[var(--ui-primary)]" /></label>
-          </div>
-          <button disabled={busy} className="mt-5 min-h-11 w-full rounded-md bg-[var(--ui-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)] disabled:opacity-60">
-            {t(busy ? "Please wait..." : needsPublish ? "Publish and create link" : "Create link")}
-          </button>
+          <ShareOptions listingId={listingId} busy={busy} needsPublish={needsPublish} />
         </form>}
         {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
         {!unavailable && <Link href={`/broker/listings/${listingId}`} className="mt-4 inline-block text-sm font-medium text-[var(--ui-primary-hover)] underline-offset-2 hover:underline">{t("Manage links")}</Link>}

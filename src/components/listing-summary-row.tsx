@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/lib/locale";
 import { t } from "@/lib/locale";
 import { PublicationBadge } from "@/components/publication-badge";
+import { ListingModified } from "@/components/listing-modified";
 
 export type ListingSummaryData = {
+  updatedAt?: string;
   id: string;
   title: string;
   status: string;
@@ -27,10 +29,8 @@ export type ListingSummaryData = {
   coverImageId: string | null;
 };
 
-const propertyLabels: Record<string, string> = {
-  land: "Land", apartment: "Apartment", house: "House / villa", shop: "Shop",
-  office: "Office", building: "Building", warehouse: "Warehouse", other: "Other",
-};
+import { propertyLabels as labels } from "@/lib/listing-filters";
+const propertyLabels: Record<string, string> = labels;
 
 function money(value: number, currency: string | null, locale: Locale) {
   return `${value.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} ${currency ?? ""}`.trim();
@@ -49,13 +49,14 @@ function prices(listing: ListingSummaryData, locale: Locale, numberLocale: Local
   ].filter((value): value is { label: string; amount: string; term: string | null } => value !== null);
 }
 
-export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLevel = 2, action, dashboard = false, featured = false }: {
+export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLevel = 2, action, rate, dashboard = false, featured = false }: {
   listing: ListingSummaryData;
   href: string;
   imageSrc: string | null;
   locale: Locale;
   headingLevel?: 2 | 3;
   action?: ReactNode;
+  rate?: number;
   dashboard?: boolean;
   featured?: boolean;
 }) {
@@ -67,6 +68,14 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
     listing.bathrooms !== null ? `${listing.bathrooms} ${t(locale, "Bathrooms")}` : null,
   ].filter(Boolean);
   const priceLines = prices(listing, locale, dashboard ? "en" : locale);
+  function converted(rent: boolean) {
+    const amount = rent ? listing.rentPrice : listing.salePrice;
+    const currency = rent ? listing.rentCurrency : listing.saleCurrency;
+    if (!rate || amount === null || listing.dataVersion === 0 || !["USD", "SYP"].includes(currency ?? "")) return null;
+    const usd = currency === "USD";
+    const value = usd ? amount * rate : amount / rate;
+    return <p className="text-xs font-normal text-muted"><bdi dir="ltr">≈ {value.toLocaleString("en-US", { maximumFractionDigits: 2 })} {usd ? "SYP" : "USD"}</bdi></p>;
+  }
   const titleClass = "line-clamp-2 break-words text-sm font-semibold leading-5 text-[var(--ui-text)] group-hover:text-[var(--ui-primary-hover)] sm:text-base";
 
   if (dashboard) return <li className={featured ? "dashboard-property-card dashboard-property-card--featured" : "dashboard-property-card"}>
@@ -81,6 +90,7 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
         <div className="dashboard-property-heading">
           {headingLevel === 3 ? <h3 className="dashboard-property-title"><bdi>{listing.title}</bdi></h3> : <h2 className="dashboard-property-title"><bdi>{listing.title}</bdi></h2>}
           {listing.locationText && <p className="dashboard-property-location"><bdi>{listing.locationText}</bdi></p>}
+          {listing.updatedAt && <div className="mt-1"><ListingModified updatedAt={listing.updatedAt} locale={locale} /></div>}
         </div>
         <div className="dashboard-property-prices">
           {priceLines.length > 0 ? priceLines.map((line, index) => <div key={`${line.label}:${line.amount}`} className={index === 0 ? "dashboard-property-price dashboard-property-price--primary" : "dashboard-property-price dashboard-property-price--secondary"}>
@@ -118,10 +128,12 @@ export function ListingSummaryRow({ listing, href, imageSrc, locale, headingLeve
         {facts.length > 0 && <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium text-[var(--ui-text-secondary)]">
           {facts.map((fact) => <span key={fact}>{fact}</span>)}
         </p>}
+        {listing.updatedAt && <div className="mt-1"><ListingModified updatedAt={listing.updatedAt} locale={locale} /></div>}
       </div>
       <div className="col-span-2 min-w-0 border-t border-[var(--ui-border)] pt-2 text-sm font-semibold text-[var(--ui-text)] sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:border-t-0 sm:pt-0 sm:text-end">
         {priceLines.length > 0 ? priceLines.map((line) => <div key={`${line.label}:${line.amount}`} className="break-words leading-5">
           <p>{line.label && <span className="text-xs font-medium text-[var(--ui-text-secondary)]">{line.label} </span>}<bdi dir="ltr" className="text-base text-[var(--ui-primary-hover)]">{line.amount}</bdi></p>
+          {converted(line.term !== null)}
           {line.term && <p className="text-xs font-normal text-[var(--ui-text-secondary)]">{t(locale, "Rent term")}: <bdi>{line.term}</bdi></p>}
         </div>) :
           <p>{t(locale, "On request")}</p>}

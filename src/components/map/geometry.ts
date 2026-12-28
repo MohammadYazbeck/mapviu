@@ -1,4 +1,5 @@
 import L from "leaflet";
+import { ringCenter } from "@/lib/ring-center";
 import type { FeatureCollection, Geometry, MultiPolygon, Polygon } from "geojson";
 import type { OverlayTransform, ParcelProps, ParcelFeature } from "./types";
 
@@ -14,31 +15,9 @@ export type SegmentDimension = {
   angleDeg: number;
 };
 
-// True area centroid (shoelace formula) for a polygon exterior ring in
-// GeoJSON [lng, lat] order. This keeps labels inside irregular parcels.
 export function polygonCentroid(ring: number[][]): L.LatLng {
-  let area = 0;
-  let cx = 0;
-  let cy = 0;
-
-  for (let i = 0; i < ring.length - 1; i++) {
-    const [x0, y0] = ring[i];
-    const [x1, y1] = ring[i + 1];
-    const cross = x0 * y1 - x1 * y0;
-    area += cross;
-    cx += (x0 + x1) * cross;
-    cy += (y0 + y1) * cross;
-  }
-
-  area *= 0.5;
-  if (Math.abs(area) < 1e-12) {
-    const n = Math.max(1, ring.length - 1);
-    const sx = ring.slice(0, n).reduce((sum, [x]) => sum + x, 0);
-    const sy = ring.slice(0, n).reduce((sum, [, y]) => sum + y, 0);
-    return L.latLng(sy / n, sx / n);
-  }
-
-  return L.latLng(cy / (6 * area), cx / (6 * area));
+  const { latitude, longitude } = ringCenter(ring);
+  return L.latLng(latitude, longitude);
 }
 
 export function centroidOf(feature: ParcelFeature): L.LatLng {

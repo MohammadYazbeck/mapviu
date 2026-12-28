@@ -21,19 +21,49 @@ import {
   metersPerDegLng,
 } from "./geometry";
 
-export function FitToBounds({ bounds }: { bounds: LatLngBoundsExpression | null }) {
+export function MapViewport() {
   const map = useMap();
 
   useEffect(() => {
-    if (bounds) {
-      map.fitBounds(bounds, { padding: [20, 20] });
-    }
-  }, [bounds, map]);
+    // Keep the user's view when mobile browser chrome or the keyboard resizes the map.
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false, debounceMoveend: true });
+    });
+    const container = map.getContainer();
+    observer.observe(container);
+    // Cancel browser magnification only over this map. Leaflet still receives the touches.
+    const preventZoom = (event: Event) => {
+      if (event.cancelable) event.preventDefault();
+    };
+    const pinch = (event: TouchEvent) => {
+      if (event.touches.length > 1) preventZoom(event);
+    };
+    // Some trackpads send pinch as Ctrl+wheel, including over maps with scroll zoom off.
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || event.defaultPrevented) return;
+      preventZoom(event);
+      if (!map.scrollWheelZoom.enabled() && event.deltaY) {
+        map.setZoomAround(map.mouseEventToContainerPoint(event), map.getZoom() - Math.sign(event.deltaY));
+      }
+    };
+    const options = { passive: false };
+    container.addEventListener("touchstart", pinch, options);
+    container.addEventListener("gesturestart", preventZoom, options);
+    container.addEventListener("gesturechange", preventZoom, options);
+    container.addEventListener("wheel", wheel, options);
+    return () => {
+      observer.disconnect();
+      container.removeEventListener("touchstart", pinch);
+      container.removeEventListener("gesturestart", preventZoom);
+      container.removeEventListener("gesturechange", preventZoom);
+      container.removeEventListener("wheel", wheel);
+    };
+  }, [map]);
 
   return null;
 }
 
-export function FitToSiteButton({ bounds }: { bounds: LatLngBoundsExpression | null }) {
+export function FitToSiteButton({ bounds, onReset }: { bounds: LatLngBoundsExpression | null; onReset: () => void }) {
   const { t } = useLocale();
   const map = useMap();
 
@@ -46,7 +76,8 @@ export function FitToSiteButton({ bounds }: { bounds: LatLngBoundsExpression | n
       onClick={(event) => {
         event.stopPropagation();
         if (bounds) {
-          map.fitBounds(bounds, { padding: [20, 20] });
+          map.fitBounds(bounds, { padding: [20, 20], animate: false });
+          onReset();
         }
       }}
       onPointerDown={(event) => event.stopPropagation()}

@@ -18,6 +18,8 @@
     "test:a11y": "node scripts/audit-accessibility.mjs"
   },
   "dependencies": {
+    "@turf/area": "^7.5.1",
+    "@turf/kinks": "^7.5.1",
     "better-auth": "^1.7.19",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.73.0",

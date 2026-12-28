@@ -10,6 +10,7 @@ import { BrokerProfilePhoto } from "@/components/broker-profile-photo";
 import { BrokerCoverPhoto } from "@/components/broker-cover-photo";
 import { getBrokerCoverPhotoId, getBrokerPhotoId } from "@/lib/broker-profile-photo";
 import { ChangePasswordForm } from "@/components/change-password-form";
+import { ReportProblem } from "@/components/report-problem";
 import { getLocale } from "@/lib/locale-server";
 import { t } from "@/lib/locale";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -49,7 +50,8 @@ export default async function BrokerProfilePage() {
           </section>
           <BrokerProfileForm initial={profile} fallbackName={session.user.name} readOnly={access.state === "expired"} />
         </section>
-        <section className="min-w-0 border-t border-[var(--ui-border)] pt-6 lg:justify-self-end lg:border-t-0 lg:pt-0" aria-label={t(locale, "Password")}>
+        <section className="flex min-w-0 flex-wrap gap-3 border-t border-line pt-6 lg:justify-end lg:border-t-0 lg:pt-0" aria-label={t(locale, "Settings")}>
+          <ReportProblem />
           <ChangePasswordForm />
         </section>
       </div>

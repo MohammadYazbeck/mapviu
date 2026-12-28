@@ -18,25 +18,33 @@ try {
   await page.getByRole("button", { name: "Sign in" }).last().click();
   await page.waitForURL("**/broker");
   await page.goto("http://localhost:3000/broker/listings/new");
+  const step = name => page.getByRole("navigation", { name: "Listing steps" }).getByRole("button", { name }).click();
   await page.getByLabel("Name", { exact: true }).first().fill(`Document test ${Date.now()}`);
-  await page.getByLabel("Property type").selectOption("land");
+  await page.locator(".listing-types label").filter({ hasText: "Land" }).click();
+  await step("Pricing & area");
   await page.getByLabel("Sale price").fill("50000");
   await page.getByLabel("Area (m2)").fill("400");
-  await page.getByLabel("Current or intended land use").fill("Residential");
+  await step("Location");
   await page.getByLabel("Governorate").fill("Damascus");
   await page.getByLabel("City or town").fill("Damascus");
   await page.getByLabel("Neighborhood").fill("Mazzeh");
+  await step("Details & media");
+  await page.getByLabel("Current or intended land use").fill("Residential");
   await page.getByLabel("Notes (optional)").fill("Listing with one private document.");
+  await step("Review");
   await page.locator('input[name="contactName"]').fill("Test Broker");
   await page.getByLabel("Phone", { exact: true }).fill("+963000000000");
+  await step("Details & media");
   await page.getByLabel("Document name").fill("Title deed");
   await page.getByLabel("File (PDF or image)").setInputFiles({
     name: "deed.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n1 0 obj\nendobj\n%%EOF"),
   });
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByText("Title deed").waitFor();
-  await page.getByRole("button", { name: "Create listing" }).click();
+  await page.getByRole("button", { name: "Save as draft" }).click();
   await page.waitForURL((url) => /^\/broker\/listings\/[0-9a-f-]{36}$/.test(url.pathname));
+  await page.getByRole("heading", { name: "Status", exact: true }).waitFor();
+  await step("Details & media");
   await page.getByRole("heading", { name: /Private documents/ }).waitFor({ timeout: 10000 }).catch(async (error) => {
     console.log(page.url(), (await page.locator("body").innerText()).slice(0, 1200));
     throw error;

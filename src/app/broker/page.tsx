@@ -151,7 +151,7 @@ export default async function BrokerPage() {
               <Link href={`/broker/orders/${order.id}`} className="block min-w-0 px-3 py-3 hover:bg-[var(--ui-primary-subtle)]">
                 <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <span className="min-w-0 break-words text-sm font-semibold">{order.listingName}</span>
-                  <span className="text-xs text-[var(--ui-text-secondary)]">{order.ownerName}</span>
+                  <span className="text-xs text-[var(--ui-text-secondary)]">{order.clientName || order.ownerName}</span>
                 </span>
                 <span className="mt-1 block line-clamp-2 break-words text-xs text-[var(--ui-text-secondary)]">{order.requestText}</span>
               </Link>
