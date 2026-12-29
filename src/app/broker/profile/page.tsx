@@ -39,7 +39,7 @@ export default async function BrokerProfilePage() {
           <h2 id="account-settings-heading" className="mb-1 text-base font-semibold">{t(locale, "Settings")}</h2>
           <div className="flex min-h-14 items-center justify-between gap-4 lg:hidden">
             <span className="text-sm font-medium">{t(locale, "Language")}</span>
-            <LocaleSwitcher />
+            <LocaleSwitcher inline />
           </div>
           <div className="lg:hidden"><InstallAppSettings /></div>
           <ChangePasswordForm />

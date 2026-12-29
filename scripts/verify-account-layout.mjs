@@ -31,8 +31,17 @@ try {
   const installed = await nav.boundingBox();
   console.log("Navigation heights", normal.height, installed.height);
   assert(installed.height > normal.height);
-  for (const locale of ["en", "ar"]) {
-    await language(locale);
+  for (const locale of ["ar", "en"]) {
+    await page.setViewportSize({width:375,height:812});
+    const option = page.locator(`.account-settings button[lang="${locale}"]`);
+    await option.tap();
+    await page.locator(`html[lang="${locale}"]`).waitFor();
+    await page.locator(".account-main h1").filter({hasText: locale === "ar" ? "الحساب" : "Account"}).waitFor();
+    await page.locator(".mobile-app-nav a[href='/broker']").tap();
+    await page.waitForURL(origin + "/broker");
+    await page.locator(".mobile-app-nav a[href='/broker/profile']").tap();
+    await page.waitForURL(origin + "/broker/profile");
+    assert.equal(await option.getAttribute("aria-pressed"), "true");
     await page.reload();
     await uploads.first().waitFor();
     assert.equal(await page.locator("html").getAttribute("dir"), locale === "ar" ? "rtl" : "ltr");

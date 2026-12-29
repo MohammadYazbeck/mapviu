@@ -92,12 +92,18 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
   }, [storageKey, mode, query, link, searchedNumber, resultsOpen, choices]);
 
   useEffect(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    L.DomEvent.disableClickPropagation(controls);
-    L.DomEvent.disableScrollPropagation(controls);
-    return () => { L.DomEvent.off(controls); };
-  }, []);
+    if (!searchFocused) return;
+    // Mobile browsers can blur the input before delivering the suggestion tap.
+    function dismiss(event: Event) {
+      if (!controlsRef.current?.contains(event.target as Node)) setSearchFocused(false);
+    }
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss, true);
+    };
+  }, [searchFocused]);
 
   useEffect(() => {
     if (offline || choices.length === 0) return;
@@ -263,8 +269,7 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
   );
 
   return <div ref={controlsRef} data-map-ui="true" className="absolute left-3 right-3 top-3 z-[1100] md:right-auto md:left-5 md:w-[min(28rem,calc(100%-21rem))]"
-    onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}
-    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false); }}>
+    onKeyDown={(event) => { if (event.key === "Escape") setSearchFocused(false); }}>
     <div className="flex w-full max-w-md items-center gap-1.5 max-[300px]:flex-wrap">
       <div className="inline-flex h-10 shrink-0 items-center rounded-full border border-white/70 bg-white/95 p-0.5 shadow-lg max-[300px]:w-full" aria-label={t("Search mode")}>
         {(["parcel", "place"] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item}
@@ -274,6 +279,7 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
       </div>
       <input ref={inputRef} type="search" value={query} maxLength={mapLinkLimit} aria-label={t(mode === "parcel" ? "Property number" : "Search a place")}
         onFocus={() => { setSearchFocused(true); if (choices.length) setResultsOpen(true); }}
+        onClick={() => setSearchFocused(true)}
         onChange={(event) => {
           revision.current++;
           setSelecting(false);
@@ -315,8 +321,7 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
         { lat: 33.5152461, lng: 36.0985559, label: locale === "ar" ? "يعفور" : "Yafour" },
         { lat: 33.51525, lng: 36.1253, label: locale === "ar" ? "الصبورة" : "As-Saboura" },
       ].map((place) => <button key={place.label} type="button" disabled={busy || selecting}
-        onPointerDown={(event) => event.preventDefault()}
-        onClickCapture={() => goToNearbyPlace(place.label, place.lat, place.lng)}
+        onClick={() => goToNearbyPlace(place.label, place.lat, place.lng)}
         className="block min-h-11 w-full px-3 py-2 text-start text-sm text-[var(--ui-text)] hover:bg-[var(--ui-primary-subtle)] disabled:opacity-60">
         {place.label}
       </button>)}

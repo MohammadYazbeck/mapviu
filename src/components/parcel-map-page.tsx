@@ -29,8 +29,8 @@ export function ParcelMapPage({ workspaceHref, canManageOverlay, overlayTransfor
 }) {
   const { t } = useLocale();
   return (
-    <div className="flex h-dvh w-screen flex-col overflow-hidden bg-[var(--ui-text)]">
-      <header className="z-20 border-b border-[var(--ui-border)] bg-white px-4 py-2 md:px-6">
+    <div className="map-screen flex h-dvh w-full flex-none flex-col overflow-hidden bg-white">
+      <header className="z-20 shrink-0 border-b border-[var(--ui-border)] bg-white px-4 py-2 md:px-6">
         <div className="flex min-h-10 items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Image

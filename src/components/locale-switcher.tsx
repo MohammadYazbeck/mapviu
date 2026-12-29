@@ -11,7 +11,7 @@ const languages: { value: Locale; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
-export function LocaleSwitcher() {
+export function LocaleSwitcher({ inline = false }: { inline?: boolean }) {
   const { locale, setLocale, t } = useLocale();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -28,7 +28,14 @@ export function LocaleSwitcher() {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
+    function dismissOnFocus(event: FocusEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("focusin", dismissOnFocus);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismissOnFocus);
+    };
   }, [open, locale]);
 
   async function change(nextLocale: Locale) {
@@ -53,8 +60,19 @@ export function LocaleSwitcher() {
     }
   }
 
-  return <div ref={root} dir="ltr" className="relative"
-    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+  if (inline) return <div>
+    <div role="group" aria-label={t("Language")} aria-busy={busy}
+      className="inline-flex rounded-xl bg-[var(--ui-page)] p-1">
+      {languages.map(({ value, label }) => <button key={value} type="button" lang={value}
+        aria-pressed={locale === value} disabled={busy} onClick={() => void change(value)}
+        className="min-h-11 rounded-lg px-3 text-sm font-medium text-[var(--ui-text-secondary)] aria-pressed:bg-[var(--ui-primary)] aria-pressed:text-white disabled:opacity-70">
+        {label}
+      </button>)}
+    </div>
+    {error && <p role="alert" className="text-sm text-red-700">{t("Language change failed")}</p>}
+  </div>;
+
+  return <div ref={root} dir="ltr" className="relative">
     <button ref={trigger} type="button" disabled={busy} aria-label={t("Language")}
       aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "language-options" : undefined}
       onClick={() => { setError(false); setOpen((value) => !value); }}

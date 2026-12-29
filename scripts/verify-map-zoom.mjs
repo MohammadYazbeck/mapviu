@@ -27,9 +27,11 @@ try {
     return JSON.parse(localStorage.getItem(key)).zoom;
   });
   async function pinch(opening) {
-    await map.scrollIntoViewIfNeeded();
+    await map.evaluate(el => el.scrollIntoView({block:"center", behavior:"instant"}));
     const box = await map.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height * 0.41;
+    assert(await map.evaluate((el, [x, y]) => [-70, 70].every(dx =>
+      el.contains(document.elementFromPoint(x + dx, y))), [x, y]));
     for (let i = 0; i <= 8; i++) {
       const radius = 30 + (opening ? i : 8-i) * 5;
       await client.send("Input.dispatchTouchEvent", { type: i ? "touchMove" : "touchStart",
@@ -54,12 +56,26 @@ try {
     }
     console.log("Labels", boxes.length, "zoom", await zoom());
   }
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", {value:true}));
+  await client.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 44 } });
   await page.goto(origin);
   const search = page.getByRole("searchbox");
+  await search.waitFor();
+  const header = await page.locator(".map-screen header").boundingBox();
+  assert(header.y >= 44 && (await search.boundingBox()).y >= header.y + header.height);
   await page.route("**/api/places", route => route.abort());
-  for (const [name, longitude] of [["As-Saboura", 36.1253], ["Yafour", 36.0985559]]) {
+  for (const [locale, name, longitude] of [
+    ["ar", "الصبورة", 36.1253], ["ar", "يعفور", 36.0985559],
+    ["en", "As-Saboura", 36.1253], ["en", "Yafour", 36.0985559],
+  ]) {
+    if (await page.locator("html").getAttribute("lang") !== locale) {
+      await language(locale);
+      await page.reload();
+    }
     await search.tap();
-    await page.getByRole("button", { name, exact: true }).tap();
+    const choice = page.getByRole("button", { name, exact: true });
+    await choice.evaluate(button => button.addEventListener("pointerdown", () => document.activeElement.blur(), {once:true}));
+    await choice.tap();
     await page.waitForFunction(lng => {
       const key = Object.keys(localStorage).find(key => key.startsWith("mapivu.map.view.") && !key.endsWith(":search"));
       const view = JSON.parse(localStorage.getItem(key));

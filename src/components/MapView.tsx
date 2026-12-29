@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { MapContainer, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -111,6 +112,7 @@ export default function MapView({ canManageOverlay, initialOverlayTransform, lis
     return () => { map.off("moveend", remember); };
   }, [map, returnKey, selectedIndex]);
   const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null);
   const { settings, update } = useMapSettings(userId);
   const { baseMap, boundaries, numbers, pins } = settings;
   const [overlayTransform, setOverlayTransform] = useState(initialOverlayTransform);
@@ -245,10 +247,9 @@ export default function MapView({ canManageOverlay, initialOverlayTransform, lis
         zoomControl={false}
       >
         <BaseMapLayer key={connection} baseMap={baseMap} />
-        <div hidden={measuring}>
+        {searchSlot && createPortal(
           <SearchControl key={searchReset} storageKey={searchKey} offline={offline} data={transformedData} baseMap={baseMap} selectedIndex={activeSelection?.index ?? null}
-            navigationSlot={navigationSlot} onSelect={selectParcel} />
-        </div>
+            navigationSlot={navigationSlot} onSelect={selectParcel} />, searchSlot)}
         {!activeSelection && <ZoomControl position="topleft" zoomInTitle={t("Zoom in")} zoomOutTitle={t("Zoom out")} />}
         <MapViewport />
         {!activeSelection && <FitToSiteButton bounds={transformedBounds} onReset={() => {
@@ -271,6 +272,7 @@ export default function MapView({ canManageOverlay, initialOverlayTransform, lis
         <SelectedParcelOutline selected={activeSelection} />
         {!measuring && pins && <ListingPins listings={listings} data={transformedData} selected={!!activeSelection} onOpen={() => { map?.fire("mapivu:property-selected"); selectParcel(null); }} />}
       </MapContainer>
+      <div ref={setSearchSlot} hidden={measuring} />
 
       {!measuring && <CenterReticle />}
       {!measuring && <MapSettings settings={settings} update={update} broker={!canManageOverlay} selected={!!activeSelection} />}

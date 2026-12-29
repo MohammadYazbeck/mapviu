@@ -104,6 +104,13 @@ textarea {
 .ui-badge--warning { background: var(--ui-accent-subtle); color: var(--ui-warning); }
 .ui-badge--neutral { background: var(--ui-page); color: var(--ui-text-secondary); }
 
+.map-screen {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+@media (display-mode: standalone) {
+  .map-screen .mapivu-map .leaflet-container { isolation: isolate; }
+}
 .leaflet-control-zoom {
   border: 0 !important;
   box-shadow: 0 10px 25px rgba(22, 35, 43, 0.16) !important;
