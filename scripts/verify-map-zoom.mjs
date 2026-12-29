@@ -60,6 +60,15 @@ try {
   await client.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 44 } });
   await page.goto(origin);
   const search = page.getByRole("searchbox");
+  async function focusSearch() {
+    await search.waitFor();
+    const fontSize = await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+    assert(fontSize >= 16, `Mobile search is only ${fontSize}px before focus`);
+    const before = await zoom();
+    await search.tap();
+    assert.equal(await scale(), 1);
+    assert.equal(await zoom(), before);
+  }
   await search.waitFor();
   const header = await page.locator(".map-screen header").boundingBox();
   assert(header.y >= 44 && (await search.boundingBox()).y >= header.y + header.height);
@@ -72,7 +81,7 @@ try {
       await language(locale);
       await page.reload();
     }
-    await search.tap();
+    await focusSearch();
     const choice = page.getByRole("button", { name, exact: true });
     await choice.evaluate(button => button.addEventListener("pointerdown", () => document.activeElement.blur(), {once:true}));
     await choice.tap();
@@ -86,6 +95,7 @@ try {
   }
   await page.unroute("**/api/places");
   await page.getByRole("button", { name: "Site plan", exact: true }).click();
+  await focusSearch();
   await search.fill("244");
   await search.press("Enter");
   await page.getByRole("button", { name: /Property number 244/ }).first().click();

@@ -55,7 +55,7 @@ export const BRAND_COLORS = {
   navy: "#16232b",
 };
 
-export const PLAN_FILL_OPACITY = 0.28;
+export const PLAN_FILL_OPACITY = 0.18;
 export const STATUS_COLORS: Record<ParcelStatus, string> = {
   available: "#21bb78",
   reserved: BRAND_COLORS.orange,

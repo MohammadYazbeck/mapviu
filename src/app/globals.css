@@ -122,7 +122,8 @@ textarea {
 }
 
 @media (max-width: 767px), (pointer: coarse) {
-  .leaflet-container input[type="search"] { font-size: max(16px, 1rem); }
+  /* The main search is outside Leaflet; both maps need to avoid iOS focus zoom. */
+  :is(.mapivu-map, .leaflet-container) input[type="search"] { font-size: max(16px, 1rem); }
 }
 .leaflet-container.leaflet-touch-zoom.leaflet-touch-drag {
   touch-action: none;
