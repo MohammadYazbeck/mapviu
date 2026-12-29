@@ -200,6 +200,11 @@ function GoogleSatelliteLayer({ onUnavailable }: { onUnavailable?: () => void })
 
 export function BaseMapLayer({ baseMap, onGoogleUnavailable }: { baseMap: BaseMap; onGoogleUnavailable?: () => void }) {
   const { locale } = useLocale();
+  const map = useMap();
+  useEffect(() => {
+    map.attributionControl.setPrefix(false);
+  }, [map]);
+
   if (baseMap === "street") {
     return (
       <TileLayer

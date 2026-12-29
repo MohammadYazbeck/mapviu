@@ -240,9 +240,12 @@ form :is(input,textarea,select):user-invalid { border-color: var(--ui-error); }
   .mapivu-map .leaflet-bar.leaflet-control-zoom a { height: 32px; line-height: 32px; }
 }
 
-.leaflet-control-attribution {
-  border-top-left-radius: 6px;
-  color: rgba(22, 35, 43, 0.72);
+.leaflet-container .leaflet-control-attribution {
+  padding-inline: 4px;
+  border-top-left-radius: 4px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--ui-text);
 }
 
 .mapivu-map .leaflet-bottom.leaflet-right { bottom: 62px; }
