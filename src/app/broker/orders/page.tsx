@@ -2,7 +2,7 @@ import Link from "next/link";
 import { orderStatuses, propertyTypes } from "@/lib/order-preferences";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ClipboardList, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { getBrokerAccess } from "@/lib/broker-access";
 import { listOrdersForUser } from "@/lib/order-service";
@@ -29,23 +29,22 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <div className="workspace-heading">
         <div>
           <Link href="/broker" className="workspace-kicker hover:underline">{t(locale, "Broker workspace")}</Link>
-          <h1 className="workspace-title">{t(locale, "Orders")}</h1>
-          <p className="workspace-subtitle">{result.count.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")}</p>
+          <h1 className="workspace-title">{t(locale, "Orders")} <span className="text-base font-medium text-muted">({result.count.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")})</span></h1>
         </div>
         {access.state === "active" && <Link href="/broker/orders/new" className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--ui-primary)] px-3 text-sm font-semibold text-white hover:bg-[var(--ui-primary-hover)]">
           <Plus size={16} aria-hidden="true" />{t(locale, "New order")}</Link>}
       </div>
       {access.state === "expired" && <p className="mt-5 border-s-4 border-[var(--ui-accent)] bg-[var(--ui-accent-subtle)] px-4 py-3 text-sm text-[var(--ui-warning)]">{t(locale, "Subscription read-only orders")}</p>}
-      <form action="/broker/orders" method="GET" className="mt-6 flex max-w-xl gap-2 border-y border-[var(--ui-border)] py-4">
+      <form action="/broker/orders" method="GET" className="mt-6 flex max-w-xl">
         <input type="search" name="q" defaultValue={query} maxLength={100} aria-label={t(locale, "Search orders")}
-          placeholder={t(locale, "Search orders")} className="min-h-10 min-w-0 flex-1 rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm outline-none focus:border-[var(--ui-primary)]" />
+          placeholder={t(locale, "Search orders")} className="min-h-11 min-w-0 flex-1 rounded-s-lg border border-e-0 bg-white px-3" />
         <button type="submit" aria-label={t(locale, "Search")} title={t(locale, "Search")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--ui-text)] text-white hover:bg-[var(--ui-text)]">
+          className="grid size-11 shrink-0 place-items-center rounded-e-lg bg-primary text-white hover:bg-primary-hover">
           <Search size={18} aria-hidden="true" />
         </button>
       </form>
       {result.items.length === 0 ? <div className="workspace-empty mt-4">
-        <ClipboardList size={28} className="mx-auto mb-3 text-[var(--ui-primary)]" aria-hidden="true" />{t(locale, "No orders found.")}
+        {t(locale, "No orders found.")}
       </div> : <ul className="mt-4 divide-y divide-[var(--ui-border)] border-y border-[var(--ui-border)] bg-white">
         {result.items.map((order) => <li key={order.id} className="flex min-w-0 items-center gap-3 px-3 py-4 hover:bg-[var(--ui-primary-subtle)] sm:gap-5 sm:px-4">
           <Link href={`/broker/orders/${order.id}`} className="min-w-0 flex-1 py-1">

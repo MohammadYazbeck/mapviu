@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PublicHeader } from "@/components/public-header";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useLocale } from "@/components/locale-provider";
@@ -11,10 +12,10 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  return <main className="mx-auto w-full max-w-md px-5 py-12">
+  return <div className="access-page"><PublicHeader /><main className="access-content">
     <h1 className="mb-6 text-2xl font-semibold">{ar ? "إعادة تعيين كلمة المرور" : "Reset password"}</h1>
     {done ? <p role="status">{ar ? "تم تغيير كلمة المرور. سجّل الدخول من جديد." : "Password changed. Sign in again."}</p> :
-      <form className="grid gap-4" onSubmit={async event => {
+      <form className="workspace-form grid gap-4" onSubmit={async event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         const newPassword = String(data.get("password"));
@@ -36,5 +37,5 @@ export default function ResetPasswordPage() {
         <button disabled={busy} className="ui-button">{busy ? t("Please wait...") : ar ? "حفظ كلمة المرور" : "Save password"}</button>
       </form>}
     <Link href="/sign-in" className="mt-6 inline-block text-[var(--ui-primary)]">{t("Sign in")}</Link>
-  </main>;
+  </main></div>;
 }

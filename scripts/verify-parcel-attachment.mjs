@@ -33,7 +33,7 @@ try {
     else await route.fulfill({ json: { location: { latitude, longitude } } });
   });
   await page.goto(`${origin}/broker/listings/new`);
-  await page.getByRole("button", { name: "Location", exact: true }).click();
+  await page.getByRole("button", { name: "3 Location", exact: true }).click();
   const map = page.locator(".leaflet-container");
   await page.getByRole("searchbox", { name: "Search place" }).fill("Test place");
   await page.getByRole("button", { name: /Test place.*Syria/ }).waitFor();

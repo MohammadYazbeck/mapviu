@@ -65,7 +65,7 @@ export function ShareManager({ listingId, initial, readOnly = false, published =
     }
   }
 
-  return <section className="mt-10 max-w-3xl border-t border-[var(--ui-border)] pt-6" aria-labelledby="share-heading">
+  return <section id="listing-sharing" tabIndex={-1} className="mt-10 max-w-3xl scroll-mt-20 border-t border-[var(--ui-border)] pt-6" aria-labelledby="share-heading">
     <h2 id="share-heading" className="text-base font-semibold">{t("Share links")}</h2>
     {!published && !readOnly && <p className="mt-3 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "انشر العقار لإنشاء رابط للعميل." : "Publish the listing to create a client link."}</p>}
     {!readOnly && published && <form onSubmit={create} className="workspace-form mt-4 max-w-md">

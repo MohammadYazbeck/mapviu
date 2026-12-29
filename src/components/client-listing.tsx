@@ -4,7 +4,7 @@ import { extraFields } from "@/lib/listing-extras";
 import type { PropertyType } from "@/lib/listing-service";
 import type { Locale } from "@/lib/locale";
 import { t } from "@/lib/locale";
-import { LocaleSwitcher } from "@/components/locale-switcher";
+import { PublicHeader } from "./public-header";
 import { SharedPropertyGallery } from "@/components/shared-property-gallery";
 import { SharedPropertyPin } from "@/components/shared-property-pin";
 import { FloatingBrokerCall } from "@/components/floating-broker-call";
@@ -50,12 +50,7 @@ export function ClientListing({ listing, images, brokerPhoto, locale }: {
   const showBrokerHeading = listing.showContact && Boolean(listing.contactName);
 
   return <main className="shared-page min-h-screen">
-    <header className="border-b border-[var(--ui-border)] bg-white px-4 py-3 sm:px-8">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-        <Image src="/logo.png" width={178} height={55} alt="Mapivu" className="h-8 w-auto sm:h-10" priority />
-        <LocaleSwitcher />
-      </div>
-    </header>
+    <PublicHeader />
     <article className="shared-article mx-auto px-4 pt-4 pb-12 sm:px-8 sm:pt-6">
       {(showBrokerHeading || hasContact) && <div className="shared-broker shared-contact-panel">
         <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--ui-primary-subtle)] text-[var(--ui-primary)] sm:size-16">

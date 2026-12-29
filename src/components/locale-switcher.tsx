@@ -73,7 +73,7 @@ export function LocaleSwitcher({ inline = false }: { inline?: boolean }) {
   </div>;
 
   return <div ref={root} dir="ltr" className="relative">
-    <button ref={trigger} type="button" disabled={busy} aria-label={t("Language")}
+    <button ref={trigger} type="button" disabled={busy} aria-label={`${t("Language")}: ${languages.find(item => item.value === locale)?.label}`}
       aria-haspopup="menu" aria-expanded={open} aria-controls={open ? "language-options" : undefined}
       onClick={() => { setError(false); setOpen((value) => !value); }}
       className={`flex h-10 w-[92px] items-center justify-between gap-1 rounded-md border bg-white px-2.5 text-xs font-semibold text-[var(--ui-text)] transition-colors hover:border-[var(--ui-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ui-primary)] disabled:opacity-60 lg:w-[108px] lg:text-sm ${open ? "border-[var(--ui-primary)]" : "border-[var(--ui-border)]"}`}>

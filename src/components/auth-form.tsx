@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { useLocale } from "@/components/locale-provider";
@@ -11,6 +12,7 @@ export function AuthForm({ initialMode = "sign-in", support }: { initialMode?: "
   const ar = locale === "ar";
   const router = useRouter();
   const [mode, setMode] = useState<"sign-in" | "register">(initialMode);
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,11 +60,11 @@ export function AuthForm({ initialMode = "sign-in", support }: { initialMode?: "
 
   return (
     <>
-      <div className="mt-6 grid grid-cols-2 gap-1 rounded-md bg-[var(--ui-primary-subtle)] p-1" role="group" aria-label={t("Access mode")}>
+      <div className="mt-5" role="group" aria-label={t("Access mode")}>
         {(["sign-in", "register"] as const).map((item) => (
           <button key={item} type="button" aria-pressed={mode === item}
-            className={`min-h-10 rounded px-3 text-sm font-semibold transition-colors ${mode === item ? "bg-white text-[var(--ui-primary-hover)] shadow-sm" : "text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]"}`}
-            onClick={() => { setMode(item); setError(""); }}>
+            className="text-sm"
+            onClick={() => { setShowPassword(false); setMode(item); setError(""); }}>
             {item === "sign-in" ? t("Sign in") : t("Create account")}
           </button>
         ))}
@@ -82,11 +84,20 @@ export function AuthForm({ initialMode = "sign-in", support }: { initialMode?: "
         <label key={mode} className="block text-sm font-medium">{mode === "register" ? t("Email (optional)") : ar ? "رقم الهاتف أو البريد الإلكتروني" : "Phone or Email"}
           <input required={mode === "sign-in"} name="email" dir="ltr" type={mode === "register" ? "email" : "text"} autoComplete={mode === "register" ? "email" : "username"} className="mt-2 w-full rounded-md border border-[var(--ui-border)] px-3 py-2.5 outline-none focus:border-[var(--ui-primary)]" />
         </label>
-        <label className="block text-sm font-medium">{t("Password")}
-          <input required name="password" type="password" minLength={8} autoComplete={mode === "register" ? "new-password" : "current-password"} className="mt-2 w-full rounded-md border border-[var(--ui-border)] px-3 py-2.5 outline-none focus:border-[var(--ui-primary)]" />
-        </label>
+        <div className="text-sm font-medium">
+          <label htmlFor="access-password">{t("Password")}</label>
+          <div className="relative mt-2">
+            <input id="access-password" required name="password" type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "register" ? "new-password" : "current-password"} className="w-full border px-3 py-2.5 pe-12" />
+            <button type="button" className="absolute inset-y-0 end-0 grid w-11 place-items-center text-muted hover:text-primary"
+              title={t(showPassword ? "Hide password" : "Show password")}
+              onClick={() => setShowPassword(value => !value)}>
+              <span className="sr-only">{t(showPassword ? "Hide password" : "Show password")}</span>
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </div>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <button disabled={busy} className="min-h-11 w-full rounded-md bg-[var(--ui-primary)] px-4 py-2.5 font-semibold text-white hover:bg-[var(--ui-primary-hover)] disabled:opacity-60">
+        <button disabled={busy} className="ui-button w-full">
           {busy ? t("Please wait...") : mode === "sign-in" ? t("Sign in") : t("Create account")}
         </button>
       </form>

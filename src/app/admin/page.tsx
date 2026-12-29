@@ -52,11 +52,11 @@ export default async function AdminPage() {
   return <div className="workspace-shell">
     <AdminHeader />
     <main className="workspace-main">
-      <div className="workspace-heading workspace-admin-heading workspace-admin-hero"><div>
+      <div className="workspace-heading workspace-admin-heading"><div>
         <p className="workspace-kicker">{t(locale, "Platform administration")}</p>
         <h1 className="workspace-title">{t(locale, "Admin workspace")}</h1>
-        <p className="workspace-subtitle">{session.user.email}</p>
-      </div></div>
+        </div><p className="workspace-subtitle"><bdi>{session.user.email}</bdi></p>
+      </div>
       <WorkspaceMetrics locale={locale} items={[
         { label: t(locale, "Pending"), value: counts.pending, accent: "orange", href: "/admin/brokers?status=pending" },
         { label: t(locale, "Active"), value: counts.active, accent: "green", href: "/admin/brokers?status=active" },
@@ -64,7 +64,6 @@ export default async function AdminPage() {
         { label: t(locale, "Platform listings"), value: Object.values(metrics.listings).reduce((sum, count) => sum + count, 0) },
       ]} />
 
-      <ExchangeRateSetting current={exchangeRate()} />
       <section className="workspace-section workspace-admin-queue" aria-labelledby="organizations-heading">
         <h2 id="organizations-heading" className="workspace-section-title">{t(locale, counts.pending > 0 ? "Pending approvals" : "Broker organizations")}</h2>
         {organizations.length === 0 ? <p className="mt-4 text-sm text-[var(--ui-text-secondary)]">{t(locale, "No brokers yet.")}</p> :
@@ -91,6 +90,7 @@ export default async function AdminPage() {
           </ul>}
       </section>
 
+      <ExchangeRateSetting current={exchangeRate()} />
       <div className="workspace-dashboard-grid workspace-admin-grid">
       <section className="workspace-section" aria-labelledby="listing-metrics-heading">
         <h2 id="listing-metrics-heading" className="workspace-section-title">{t(locale, "Platform listings")}</h2>

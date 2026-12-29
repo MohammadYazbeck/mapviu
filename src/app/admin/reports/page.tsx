@@ -29,10 +29,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <main className="workspace-main">
       <p className="workspace-kicker">{t(locale, "Platform administration")}</p>
       <h1 className="workspace-title">{t(locale, "Reports")}</h1>
-      <nav className="my-5 flex flex-wrap gap-2" aria-label={ar ? "حالة البلاغ" : "Report status"}>
+      <nav className="listing-tabs" aria-label={ar ? "حالة البلاغ" : "Report status"}>
         {Object.entries(reportStatuses).map(([key, labels]) => <Link key={key} href={"/admin/reports?status=" + key}
           aria-current={status === key ? "page" : undefined}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-white px-2 text-sm font-medium aria-[current=page]:border-primary aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary sm:flex-none sm:px-5">
+          className="listing-tab">
           {labels[ar ? 1 : 0]}
         </Link>)}
       </nav>

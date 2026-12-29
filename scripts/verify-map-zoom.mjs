@@ -123,7 +123,7 @@ try {
   }
   await page.setViewportSize({width: 375, height: 812});
   await page.goto(origin + "/broker/listings/new");
-  await page.getByRole("button", { name: "Location", exact: true }).click();
+  await page.getByRole("button", { name: "3 Location", exact: true }).click();
   const field = page.getByRole("searchbox", { name: "Search place" });
   assert(await field.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 16));
   await pinch(true);

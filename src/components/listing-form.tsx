@@ -17,7 +17,7 @@ import type { PropertyPin } from "@/components/property-pin-map";
 import type { ParcelCandidate, listingSite } from "@/lib/parcel-catalog";
 import { lookupParcelLocality } from "@/lib/parcel-locality";
 import { uploadListingDocument } from "@/components/document-manager";
-import { ListingChoices, ListingPreview, PriceInput, RoomCounter, StepNavigation } from "./listing-steps";
+import { ListingChoices, ListingPreview, ListingSection, listingTypeSummary, PriceInput, RoomCounter, StepNavigation } from "./listing-steps";
 import "./listing-flow.css";
 import { ArrowLeft, ArrowRight, ImagePlus, FileText, Image as ImageIcon, Plus, Trash2 } from "lucide-react";
 
@@ -74,24 +74,45 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
   const isDraft = listing?.publicationState !== "published";
   const ar = locale === "ar";
   const dirty = revision !== saved;
-  const changed = () => setRevision(value => value + 1);
+  const changed = () => { setMessage(""); setRevision(value => value + 1); };
 
   const [step, setStep] = useState(0);
+  const [expanded, setExpanded] = useState<number[]>([]);
+  const editing = !!initial;
+  const visible = (index: number) => editing ? expanded.includes(index) : step === index;
+  function toggle(index: number) {
+    setExpanded(open => open.includes(index) ? open.filter(i => i !== index) : [...open, index]);
+  }
   const [review, setReview] = useState<FormData | null>(null);
   const labels = ar ? ["الأساسيات", "السعر والمساحة", "الموقع", "التفاصيل والصور", "المراجعة"]
     : ["Basics", "Pricing & area", "Location", "Details & media", "Review"];
   const heading = useRef<HTMLHeadingElement>(null);
+  const summaries = listing && editing ? [
+    listingTypeSummary(propertyType, offerType, t),
+    [listing.salePrice != null && `${listing.salePrice.toLocaleString("en-US")} ${listing.saleCurrency}`,
+      listing.rentPrice != null && `${listing.rentPrice.toLocaleString("en-US")} ${listing.rentCurrency}`,
+      listing.areaSquareMeters && `${listing.areaSquareMeters} m²`].filter(Boolean).join(" · "),
+    listing.locationText, listing.description, [listing.contactName, listing.contactPhone].filter(Boolean).join(" · "),
+  ] : [];
+  function section(index: number) {
+    return { index, editing, visible: visible(index), toggle,
+      title: editing && index === 4 ? (ar ? "المالك والتواصل" : "Owner & contact") : labels[index],
+      summary: dirty ? undefined : summaries[index] };
+  }
 
   function go(next: number, field?: HTMLElement | null) {
-    if (next === 4 && formRef.current) setReview(new FormData(formRef.current));
-    setStep(next);
+    if (editing) setExpanded(open => open.includes(next) ? open : [...open, next]);
+    else {
+      if (next === 4 && formRef.current) setReview(new FormData(formRef.current));
+      setStep(next);
+    }
     requestAnimationFrame(() => {
       if (field) {
         const disclosure = field.closest("details");
         if (disclosure) disclosure.open = true;
         field.scrollIntoView({ block: "center" });
         field.focus({ preventScroll: true });
-        if (field instanceof HTMLInputElement) field.reportValidity();
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) field.reportValidity();
       } else {
         heading.current?.focus({ preventScroll: true });
         formRef.current?.scrollIntoView({ block: "start" });
@@ -353,6 +374,21 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, busy]);
 
+  useEffect(() => {
+    if (!editing || (!dirty && !busy)) return;
+    function guard(event: MouseEvent) {
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download") || link.hash && link.pathname === location.pathname) return;
+      if (!window.confirm(ar ? "مغادرة الصفحة دون حفظ التغييرات؟" : "Leave without saving your changes?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    document.addEventListener("click", guard, true);
+    return () => document.removeEventListener("click", guard, true);
+  }, [editing, dirty, busy, ar]);
+
   async function changeStatus(status: ListingStatus) {
     if (!listing || !window.confirm(locale === "ar" ? `تغيير حالة العقار إلى ${t(status[0].toUpperCase() + status.slice(1))}؟` : `Change this listing to ${status}?`)) return;
     setBusy(true);
@@ -390,7 +426,8 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
 
   function submit(form: HTMLFormElement, action?: string) {
     if (action === "draft") return void save(form, "draft");
-    if (step < 4) return go(step + 1);
+    if (editing && isDraft && action !== "publish") return void save(form, "draft");
+    if (!editing && step < 4) return go(step + 1);
     // Browser validation cannot focus controls in a hidden step.
     const invalid = form.querySelector<HTMLElement>("input:invalid, select:invalid, textarea:invalid");
     if (invalid) {
@@ -417,41 +454,59 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
         <button type="button" className="min-h-11 text-muted" onClick={() => duplicateDialog.current?.close()}>{t("Cancel")}</button>
       </div>
     </dialog>
-    {initial && listing && <div className="mt-5 flex flex-wrap items-center gap-3 border-b border-[var(--ui-border)] pb-5">
+    {initial && listing && <div className="mt-4 flex flex-wrap items-center gap-2">
       <PublicationBadge state={listing.publicationState} locale={locale} />
       <span className="text-sm">{t(listing.status[0].toUpperCase() + listing.status.slice(1))}</span>
       <ListingModified updatedAt={listing.updatedAt} locale={locale} />
+      <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
+        {isDraft && listing.status !== "archived" && <button type="button" className="ui-button" disabled={busy}
+          onClick={() => formRef.current && submit(formRef.current, "publish")}>{t("Publish listing")}</button>}
+        <button type="button" aria-controls="listing-sharing" className={isDraft ? "ui-button ui-button--secondary" : "ui-button"}
+          onClick={() => {
+            const panel = document.getElementById("listing-sharing");
+            panel?.focus({ preventScroll: true });
+            panel?.scrollIntoView({ block: "start" });
+          }}>{t("Share links")}</button>
+        {statusOptions.map(option => <button key={option.value} type="button" disabled={busy}
+          onClick={() => void changeStatus(option.value)} className="ui-button ui-button--secondary">
+          {t(option.value === "archived" ? "Archive" : option.label)}
+        </button>)}
+        {listing.status !== "available" && <button type="button" disabled={busy}
+          onClick={() => void changeStatus("available")} className="ui-button ui-button--secondary">
+          {t(listing.status === "archived" ? "Restore" : "Reopen listing")}
+        </button>}
+      </div>
       {listing.status !== "archived" && <p className="basis-full text-sm text-[var(--ui-text-secondary)]">
         {t(listing.publicationState === "draft" ? "This draft is private. Publish it before creating a client link." : "Only clients with a valid link can view this listing.")}
       </p>}
     </div>}
     {initial?.dataVersion === 0 && <p className="mt-5 border-s-2 border-[var(--ui-accent)] ps-3 text-sm text-[var(--ui-warning)]">{locale === "ar" ? "عقار قديم: راجع الموقع والأسعار قبل الحفظ. لا يتم تحويل الدينار الأردني تلقائياً." : "Legacy listing: review its location and prices before saving. JOD is not converted automatically."}</p>}
     <form noValidate ref={formRef} onChange={event => {
-      if (event.target.getAttribute("name")) changed();
+      if (event.target.getAttribute("name") || event.target.id === "listing-donums") changed();
     }} onSubmit={event => {
       event.preventDefault();
       submit(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ?? undefined);
-    }} className="workspace-form listing-flow">
-      <StepNavigation labels={labels} step={step} go={go} />
+    }} className={`workspace-form listing-flow${editing ? " listing-editor" : ""}`}>
+      {!editing && <StepNavigation labels={labels} step={step} go={go} />}
       <div className="listing-panel">
-      <div className="listing-step-head">
+      {!editing && <div className="listing-step-head">
         <h2 tabIndex={-1} ref={heading}>{labels[step]}</h2>
         {isDraft && <span role="status" className="text-xs text-[var(--ui-text-secondary)]">
           {busy ? t("Saving...") : dirty ? (ar ? "تغييرات غير محفوظة" : "Unsaved changes")
             : listing ? (ar ? "تم حفظ المسودة" : "Draft saved") : (ar ? "حفظ تلقائي بعد التسمية" : "Autosaves after naming")}
         </span>}
-      </div>
+      </div>}
       {reference && <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-[var(--ui-primary-subtle)] p-4 text-sm">
         <div>{t("Property number")}: <strong dir="ltr">{reference.number ?? t("Unlabeled")}</strong></div>
         <div>{t("Total land area")}: <strong dir="ltr">{reference.areaSqm.toLocaleString("en-US")} m²</strong></div>
       </div>}
-      <section hidden={step !== 0} data-step="0">
+      <ListingSection {...section(0)}>
         <label className="block text-sm font-medium sm:col-span-2">{t("Name")}
           <input required name="title" placeholder={ar ? "مثال: شقة في المزة" : "e.g. Apartment in Mazzeh"} minLength={3} maxLength={120} defaultValue={initial?.title ?? ""} className={inputClass} />
         </label>
         <ListingChoices property={propertyType} offer={offerType} onProperty={setPropertyType} onOffer={setOfferType} />
-      </section>
-      <section hidden={step !== 1} data-step="1">
+      </ListingSection>
+      <ListingSection {...section(1)}>
         {offerType !== "rent" && <PriceInput kind="sale" label={t(offerType === "share" ? "Share price" : "Sale price")}
           amount={initial?.salePrice} currency={initial?.saleCurrency} />}
         {(offerType === "rent" || offerType === "both") && <>
@@ -468,12 +523,12 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
             placeholder="0" value={areaSquareMeters} onChange={(event) => updateArea(event.target.value, "squareMeters")} className={inputClass} />
         </label>
         <label className="block text-sm font-medium">{t("Area (donums)")}
-          <input required type="number" inputMode="decimal" min="0.000000001" max="1000000" step="any"
+          <input id="listing-donums" required type="number" inputMode="decimal" min="0.000000001" max="1000000" step="any"
             placeholder="0" value={areaDonums} onChange={(event) => updateArea(event.target.value, "donums")} className={inputClass} />
         </label>
         </div>
-      </section>
-      <section hidden={step !== 2} data-step="2">
+      </ListingSection>
+      <ListingSection {...section(2)}>
         <h3 className="text-sm font-semibold">{t("Location in Syria")}</h3>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           <label className="block text-sm font-medium">{t("Governorate")}<input required name="governorate" maxLength={100} defaultValue={initial?.governorate ?? ""} className={inputClass} /></label>
@@ -487,7 +542,7 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
             {locale === "ar" ? "إزالة الدبوس" : "Remove pin"}</button>}
         </div>
         <div className="mt-3">
-          {step === 2 && <PropertyPinMap pin={pin} onChange={movePin} parcels={parcels} selectedParcelKey={parcelKey}
+          {visible(2) && <PropertyPinMap pin={pin} onChange={movePin} parcels={parcels} selectedParcelKey={parcelKey}
             suggestedParcelKey={parcelKey ? null : featuredParcel?.key} />}
         </div>
         <p className="mt-2 text-xs text-[var(--ui-text-secondary)]" role="status">{pin
@@ -535,8 +590,8 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
             </>}
           <p className="mt-2 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "حدود العقارات أولية وغير موثقة نهائياً." : "Property boundaries are provisional."}</p>
         </div>}
-      </section>
-      <section hidden={step !== 3} data-step="3">
+      </ListingSection>
+      <ListingSection {...section(3)}>
       <div className="listing-details">
         <h2 className="text-base font-semibold">{t("Property details")}</h2>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -641,8 +696,8 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
           </div>}
         </div>}
       </section>
-      </section>
-      <section hidden={step !== 4} data-step="4">
+      </ListingSection>
+      <ListingSection {...section(4)}>
         {review && <ListingPreview fields={review} property={propertyType} offer={offerType}
           cover={pendingPhotos[0]?.previewUrl ?? (initial?.coverImageId ? `/api/broker/listings/${initial.id}/images/${initial.coverImageId}` : undefined)} />}
       <div>
@@ -673,7 +728,17 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
           </label>
         </div>
       </div>
-      </section>
+      </ListingSection>
+      {editing ? <div className="listing-actions">
+        <div className="min-w-0 flex-1 text-xs text-muted">
+          {error ? <p role="alert" className="wrap-anywhere text-red-700">{error}</p> :
+            <p role="status">{busy ? t("Saving...") : dirty ? (ar ? "تغييرات غير محفوظة" : "Unsaved changes")
+              : message || (isDraft ? (ar ? "تم حفظ المسودة" : "Draft saved") : "")}</p>}
+        </div>
+        <button type="submit" className="listing-primary" disabled={busy}>
+          {t("Save changes")}
+        </button>
+      </div> : <>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="text-sm text-[var(--ui-primary-hover)]">{message}</p>}
       <div className="listing-actions">
@@ -693,22 +758,8 @@ export function ListingForm({ initial, contactDefaults, site, children }: {
           {t(isDraft ? "Publish listing" : "Save changes")}
         </button>}
       </div>
+      </>}
       </div>
     </form>
-    {initial && listing && <section className="mt-10 max-w-3xl border-t border-[var(--ui-border)] pt-6">
-      <h2 className="text-base font-semibold">{t("Status")}</h2>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {statusOptions.map((option) => <button key={option.value} type="button" disabled={busy}
-          onClick={() => void changeStatus(option.value)}
-          className="rounded-md border border-[var(--ui-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--ui-text)] hover:border-[var(--ui-primary)] disabled:opacity-60">
-          {t(option.label)}
-        </button>)}
-      </div>
-      {listing.status !== "available" && <button type="button" disabled={busy}
-        onClick={() => void changeStatus("available")}
-        className="mt-4 text-sm font-medium text-[var(--ui-primary)] hover:underline disabled:opacity-60">
-        {t(listing.status === "archived" ? "Restore" : "Reopen listing")}
-      </button>}
-    </section>}
   </>;
 }

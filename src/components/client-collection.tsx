@@ -4,7 +4,7 @@ import { collectionTitle } from "@/lib/collections";
 import type { publicCollection } from "@/lib/collection-service";
 import { getLocale } from "@/lib/locale-server";
 import { t } from "@/lib/locale";
-import { LocaleSwitcher } from "./locale-switcher";
+import { PublicHeader } from "./public-header";
 import { ClientListing } from "./client-listing";
 
 export async function ClientCollection({ collection, selected, base, preview }: {
@@ -29,12 +29,7 @@ export async function ClientCollection({ collection, selected, base, preview }: 
 
   return <main className="min-h-screen bg-[var(--ui-page)] pb-12">
     {banner}{back}
-    <header className="border-b border-line bg-white">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between px-4 sm:px-8">
-        <Image src="/logo.png" width={142} height={44} alt="Mapivu" className="h-8 w-auto" priority />
-        <LocaleSwitcher />
-      </div>
-    </header>
+    <PublicHeader />
     <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-8 sm:pt-9">
       {!collection ? <>
         <h1 className="text-2xl font-bold">{t(locale, "Link unavailable")}</h1>
@@ -53,7 +48,7 @@ export async function ClientCollection({ collection, selected, base, preview }: 
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {collection.items.map(({ id, listing: l, images }, index) => <li key={id} className="min-w-0">
             <a href={`${base}${preview ? "&" : "?"}property=${encodeURIComponent(id)}`}
-              className="block h-full overflow-hidden rounded-2xl border border-line bg-white hover:border-primary">
+              className="block h-full overflow-hidden rounded-lg border border-line bg-white hover:border-primary">
               <div className="relative aspect-[16/10] bg-primary-subtle">
                 {images[0] && <Image src={images[0]} alt="" fill unoptimized priority={index === 0} className="object-cover" />}
               </div>
@@ -64,8 +59,8 @@ export async function ClientCollection({ collection, selected, base, preview }: 
                 <p className="text-sm text-muted wrap-anywhere"><bdi>{l.locationText}</bdi></p>
                 <p className="text-sm">{t(locale, l.offerType === "both" ? "Sale and rent" : l.offerType === "rent" ? "For rent" : l.offerType === "share" ? "Share" : "For sale")}
                   {l.areaSquareMeters !== null && <> · <bdi>{l.areaSquareMeters.toLocaleString("en-US")} {ar ? "م²" : "m²"}</bdi></>}</p>
-                {l.salePrice !== null && <p className="font-semibold text-primary">{t(locale, l.offerType === "share" ? "Share" : "Sale")} <bdi>{l.salePrice.toLocaleString("en-US")} {l.saleCurrency}</bdi></p>}
-                {l.rentPrice !== null && <p className="font-semibold text-primary">{t(locale, "Rent")} <bdi>{l.rentPrice.toLocaleString("en-US")} {l.rentCurrency}</bdi> / {l.rentTermMonths} {t(locale, l.rentTermMonths === 1 ? "month" : "months")}</p>}
+                {l.salePrice !== null && <p className="ui-amount text-base font-semibold text-primary">{t(locale, l.offerType === "share" ? "Share" : "Sale")} <bdi>{l.salePrice.toLocaleString("en-US")} {l.saleCurrency}</bdi></p>}
+                {l.rentPrice !== null && <p className="ui-amount text-base font-semibold text-primary">{t(locale, "Rent")} <bdi>{l.rentPrice.toLocaleString("en-US")} {l.rentCurrency}</bdi> / {l.rentTermMonths} {t(locale, l.rentTermMonths === 1 ? "month" : "months")}</p>}
               </div>
             </a>
           </li>)}

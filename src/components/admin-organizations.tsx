@@ -37,10 +37,10 @@ export function AdminOrganizations({ organizations, initialFilter = "all" }: { o
       <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
         className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm outline-none focus:border-[var(--ui-primary)]" />
     </label>
-    <div className="mt-4 grid grid-cols-3 gap-1 border-b border-[var(--ui-border)] pb-2 sm:flex sm:gap-1 sm:overflow-x-auto sm:pb-0" role="group" aria-label={t("Organization status")}>
+    <div className="mt-4 flex flex-wrap gap-x-2 gap-y-1 border-b border-line" role="group" aria-label={t("Organization status")}>
       {filters.map((item) => <button key={item} type="button" aria-pressed={filter === item}
         onClick={() => setFilter(item)}
-        className={`min-h-10 border-b-2 px-2 py-2 text-sm font-medium capitalize transition-colors sm:shrink-0 sm:px-3 sm:py-3 ${filter === item ? "border-[var(--ui-primary)] text-[var(--ui-primary-hover)]" : "border-transparent text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]"}`}>
+        className={`min-h-11 border-b-2 px-1 py-2 text-[13px] font-medium capitalize transition-colors sm:shrink-0 sm:px-3 sm:py-3 ${filter === item ? "border-[var(--ui-primary)] text-[var(--ui-primary-hover)]" : "border-transparent text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]"}`}>
         {t(item[0].toUpperCase() + item.slice(1))}
       </button>)}
     </div>
@@ -50,13 +50,13 @@ export function AdminOrganizations({ organizations, initialFilter = "all" }: { o
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">{organization.name}</h3>
+                <h2 className="text-base font-semibold"><bdi>{organization.name}</bdi></h2>
                 <span className={`rounded px-2 py-0.5 text-xs font-medium capitalize ${organization.status === "active" ? "bg-[var(--ui-primary-subtle)] text-[var(--ui-primary-hover)]" : organization.status === "pending" ? "bg-[var(--ui-accent-subtle)] text-[var(--ui-warning)]" : "bg-[var(--ui-border)] text-[var(--ui-text-secondary)]"}`}>
                   {t(organization.status[0].toUpperCase() + organization.status.slice(1))}
                 </span>
               </div>
               <p className="mt-1 break-words text-sm text-[var(--ui-text-secondary)]">{organization.ownerName} | <bdi dir="ltr">{organization.loginPhone || organization.ownerEmail}</bdi></p>
-              <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "تاريخ الطلب" : "Requested"} {organization.createdAt} UTC | {organization.listingCount} {t("Listings")}</p>
+              <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">{locale === "ar" ? "تاريخ الطلب" : "Requested"} <bdi dir="ltr">{organization.createdAt} UTC</bdi> · {organization.listingCount} {t("Listings")}</p>
               <Link href={`/admin/brokers/${organization.id}`} className="mt-2 inline-block text-sm font-medium text-[var(--ui-primary)] hover:underline">{t("Manage broker")}</Link>
               {organization.subscriptionEndsAt && <p className="mt-1 text-xs text-[var(--ui-text-secondary)]">
                 {locale === "ar" ? "الاشتراك حتى" : "Subscription until"} {new Date(organization.subscriptionEndsAt).toLocaleDateString(locale === "ar" ? "ar-SY" : "en-US")}

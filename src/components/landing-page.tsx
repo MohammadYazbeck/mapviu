@@ -29,7 +29,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
     <main>
       <section className="landing-hero" aria-labelledby="landing-title">
         <picture className="landing-hero-media">
-          <Image src="/landing-map-hero.webp" alt="" fill sizes="100vw" fetchPriority="high" />
+          <Image src="/landing-map-hero.webp" alt="" fill sizes="(max-width: 700px) 920px, 100vw" preload />
         </picture>
         <div className="landing-hero-shade" />
         <div className="landing-container landing-hero-content">

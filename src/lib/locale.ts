@@ -1,6 +1,10 @@
 export type Locale = "ar" | "en";
 
 const arabic: Record<string, string> = {
+  "Page not found": "الصفحة غير موجودة",
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
+  "Loading": "جارٍ التحميل",
   "Add MAPIVU to Home Screen": "إضافة MAPIVU إلى الشاشة الرئيسية",
   "Open MAPIVU directly from your home screen.": "افتح MAPIVU مباشرة من الشاشة الرئيسية.",
   "Tap Share, then Add to Home Screen in your browser.": "اضغط مشاركة، ثم إضافة إلى الشاشة الرئيسية في المتصفح.",

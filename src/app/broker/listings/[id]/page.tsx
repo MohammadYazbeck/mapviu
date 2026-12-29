@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -37,17 +38,22 @@ export default async function ListingPage({ params, searchParams }: {
   return <div className="workspace-shell">
     <BrokerHeader brokerAccess={access.state} />
     <main className="workspace-main">
-      <div className="workspace-heading">
-        <div className="min-w-0">{fromMap === "1"
+      <div className="mb-3 flex items-center justify-between gap-3">
+        {fromMap === "1"
           ? <Link href="/" className="workspace-kicker hover:underline">{t(locale, "Back to map")}</Link>
           : <Link href={"/broker/listings" + back} className="workspace-kicker hover:underline">{t(locale, "Listings")}</Link>}
-          <h1 className="workspace-title break-words">{listing.title}</h1>
-          <p className="workspace-subtitle">{listing.locationText}</p>
+        {access.state === "active" && <Link href={`/broker/orders/new?listingId=${listing.id}`}
+          className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[var(--ui-primary)] hover:underline">
+          <ClipboardList size={17} aria-hidden="true" />{t(locale, "New order")}</Link>}
+      </div>
+      <div className="flex min-w-0 items-center gap-4">
+        {listing.coverImageId && <Image src={`/api/broker/listings/${listing.id}/images/${listing.coverImageId}`}
+          width={112} height={88} alt="" unoptimized className="size-16 shrink-0 rounded-xl object-cover sm:h-24 sm:w-32" />}
+        <div className="min-w-0">
+          <h1 className="workspace-title wrap-anywhere"><bdi>{listing.title}</bdi></h1>
+          <p className="workspace-subtitle wrap-anywhere"><bdi>{listing.locationText}</bdi></p>
           {access.state === "expired" && <ListingModified updatedAt={listing.updatedAt} locale={locale} />}
         </div>
-        {access.state === "active" && <Link href={`/broker/orders/new?listingId=${listing.id}`}
-          className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--ui-border)] bg-white px-3 text-sm font-semibold text-[var(--ui-primary)] hover:bg-[var(--ui-primary-subtle)]">
-          <ClipboardList size={17} aria-hidden="true" />{t(locale, "New order")}</Link>}
       </div>
       {access.state === "expired" && <p className="mt-5 border-y border-[var(--ui-border)] py-4 text-sm text-[var(--ui-text-secondary)]">{locale === "ar" ? "انتهى الاشتراك. يمكنك عرض هذا العقار فقط، وتبقى روابط العملاء الحالية حتى انتهاء صلاحيتها." : "Subscription expired. This listing is read-only; existing client links continue until they expire."}</p>}
       {access.state === "active" ? <ListingForm initial={listing}>

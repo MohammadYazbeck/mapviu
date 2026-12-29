@@ -55,7 +55,7 @@ try {
   assert.equal(await input.inputValue(), "");
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(origin + "/broker/listings/new");
-  await page.getByRole("button", { name: "Location", exact: true }).click();
+  await page.getByRole("button", { name: "3 Location", exact: true }).click();
   const search = page.getByRole("searchbox", { name: "Search place" });
   await search.fill(full);
   await pin.waitFor();

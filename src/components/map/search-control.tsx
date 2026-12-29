@@ -249,7 +249,7 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
 
   const navigation = position >= 0 && choices.length > 1 && (
     <div dir={locale === "ar" ? "rtl" : "ltr"} role="group" aria-label={t("Search results")}
-      className="flex h-10 items-center rounded-full bg-[var(--ui-primary-subtle)] text-sm font-semibold text-[var(--ui-primary)] lg:bg-white lg:shadow-lg">
+      className="flex h-10 items-center rounded-full bg-[var(--ui-primary-subtle)] text-sm font-semibold text-[var(--ui-primary)] lg:bg-white lg:shadow-sm">
       <button type="button" className="grid size-10 place-items-center rounded-full hover:bg-black/5"
         aria-label={t("Previous result")} title={t("Previous result")}
         onClick={() => goToParcel(choices[(position + choices.length - 1) % choices.length])}>
@@ -268,12 +268,12 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
     </div>
   );
 
-  return <div ref={controlsRef} data-map-ui="true" className="absolute left-3 right-3 top-3 z-[1100] md:right-auto md:left-5 md:w-[min(28rem,calc(100%-21rem))]"
+  return <div ref={controlsRef} data-map-ui="true" className="map-search absolute left-3 right-3 top-3 md:right-auto md:left-5 md:w-[min(28rem,calc(100%-21rem))]"
     onKeyDown={(event) => { if (event.key === "Escape") setSearchFocused(false); }}>
-    <div className="flex w-full max-w-md items-center gap-1.5 max-[300px]:flex-wrap">
-      <div className="inline-flex h-10 shrink-0 items-center rounded-full border border-white/70 bg-white/95 p-0.5 shadow-lg max-[300px]:w-full" aria-label={t("Search mode")}>
+    <div dir={locale === "ar" ? "rtl" : "ltr"} className="map-query">
+      <div role="group" className="map-mode" aria-label={t("Search mode")}>
         {(["parcel", "place"] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item}
-          onClick={() => switchMode(item)} className={`h-9 rounded-full px-2.5 text-xs font-semibold transition-colors ${mode === item ? "bg-[var(--ui-primary)] text-white" : "text-[var(--ui-text)] hover:bg-[var(--ui-primary-subtle)]"}`}>
+          onClick={() => switchMode(item)}>
           {t(item === "parcel" ? "Site plan" : "Place")}
         </button>)}
       </div>
@@ -302,20 +302,20 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
           selectedQuery.current = "";
         }}
         onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); search(); } else if (event.key === "Escape") { event.preventDefault(); setSuggestions([]); setResultsOpen(false); } }}
-        placeholder={mode === "parcel" ? t("Property number") : locale === "ar" ? "مكان أو رابط خرائط" : "Place or Maps link"}
-        dir={mode === "parcel" ? "ltr" : "auto"}
-        className="h-10 min-w-0 flex-1 rounded-full border border-white/70 bg-white/95 px-3 text-base lg:text-sm text-[var(--ui-text)] shadow-lg outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-[var(--ui-primary)]" />
+        placeholder={mode === "parcel" ? t("Property number") : locale === "ar" ? "مكان أو رابط" : "Place or link"}
+        dir={mode === "parcel" ? "ltr" : query ? "auto" : undefined}
+        className="min-w-0 flex-1 px-2" />
       <button type="button" onClick={search} aria-label={t("Search")} title={t("Search")}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--ui-text)] text-white shadow-lg hover:bg-[var(--ui-text)]">
+        className="map-search-submit">
         <Search size={18} aria-hidden="true" />
       </button>
     </div>
     {navigation && <div className="absolute left-full top-0 ms-2 hidden lg:block">{navigation}</div>}
     {navigation && navigationSlot && createPortal(navigation, navigationSlot)}
-    {(link ? reference.message : (!offline || mode === "parcel") && (message || busy || selecting)) && <div role="status" className="mt-2 max-w-md rounded-md border border-[var(--ui-accent)]/25 bg-white px-3 py-2 text-xs font-medium text-[var(--ui-text)] shadow-lg">
+    {(link ? reference.message : (!offline || mode === "parcel") && (message || busy || selecting)) && <div role="status" className="mt-2 max-w-md rounded-md border border-[var(--ui-accent)]/25 bg-white px-3 py-2 text-xs font-medium text-[var(--ui-text)] shadow-sm">
       {link ? reference.message : selecting ? t("Opening place...") : busy ? t("Searching places...") : message}
     </div>}
-    {!offline && mode === "place" && searchFocused && !query.trim() && <div className="mt-2 max-w-md overflow-hidden rounded-md border border-[var(--ui-border)] bg-white shadow-lg">
+    {!offline && mode === "place" && searchFocused && !query.trim() && <div className="mt-2 max-w-md overflow-hidden rounded-md border border-[var(--ui-border)] bg-white shadow-sm">
       <p className="px-3 pt-2 text-xs font-semibold text-[var(--ui-text-secondary)]">{t("Nearby places")}</p>
       {[
         { lat: 33.5152461, lng: 36.0985559, label: locale === "ar" ? "يعفور" : "Yafour" },
@@ -326,7 +326,7 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
         {place.label}
       </button>)}
     </div>}
-    {mode === "parcel" && resultsOpen && choices.length > 0 && <div className="mt-2 max-w-md overflow-hidden rounded-lg border border-[var(--ui-border)] bg-white shadow-lg">
+    {mode === "parcel" && resultsOpen && choices.length > 0 && <div className="mt-2 max-w-md overflow-hidden rounded-lg border border-[var(--ui-border)] bg-white shadow-sm">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--ui-border)] px-3 py-2 text-xs font-semibold text-[var(--ui-text)]">
         <span>{choices.length} {t("parcels are numbered")} <bdi dir="ltr">{searchedNumber}</bdi></span>
         <button type="button" onClick={() => setResultsOpen(false)} aria-label={t("Close")} title={t("Close")}
@@ -341,7 +341,7 @@ export function SearchControl({ storageKey, offline, data, baseMap, selectedInde
       </ul>
       {baseMap === "google" && <p translate="no" className="border-t border-[var(--ui-border)] px-3 py-1.5 text-end text-xs text-[var(--ui-text-secondary)]">Google Maps</p>}
     </div>}
-    {!link && !offline && mode === "place" && suggestions.length > 0 && <div className="mt-2 max-w-md overflow-hidden rounded-md border border-[var(--ui-border)] bg-white shadow-lg">
+    {!link && !offline && mode === "place" && suggestions.length > 0 && <div className="mt-2 max-w-md overflow-hidden rounded-md border border-[var(--ui-border)] bg-white shadow-sm">
       <ul className="max-h-60 divide-y divide-[var(--ui-border)] overflow-y-auto">
         {suggestions.map((place) => <li key={place.id}><button type="button" disabled={selecting} onClick={() => void goToPlace(place)}
           className="block min-h-11 w-full px-3 py-2 text-start hover:bg-[var(--ui-primary-subtle)] disabled:opacity-60">

@@ -84,7 +84,7 @@ export function ListingFilters({ initial, rate }: { initial: Filters; rate?: num
       </form>
       <button className={tool} title={t("Filter listings")} aria-label={t("Filter listings")} onClick={() => {
         set({ ...initial, q: values.q }); setError(""); sheet.current?.showModal();
-      }}><SlidersHorizontal size={17} />{ar ? "تصفية" : "Filters"}
+      }}><SlidersHorizontal size={17} />{ar ? "تصفية" : "Filter"}
         {!!count && <span className="rounded-full bg-primary px-2 text-xs text-white">{count}</span>}
       </button>
       <label className="relative flex min-w-0 flex-1 items-center sm:max-w-56">

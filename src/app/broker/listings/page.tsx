@@ -53,12 +53,12 @@ export default async function ListingsPage({ searchParams }: {
           {result.items.map((listing) => <ListingSummaryRow key={listing.id} listing={listing}
             href={`/broker/listings/${listing.id}${back ? "?filters=" + encodeURIComponent(back) : ""}`} locale={locale} rate={rate}
             imageSrc={listing.coverImageId ? `/api/broker/listings/${listing.id}/images/${listing.coverImageId}` : null}
-            action={<QuickShareButton listingId={listing.id} title={listing.title}
+            action={<QuickShareButton compact listingId={listing.id} title={listing.title}
               publicationState={listing.publicationState} version={listing.version} status={listing.status}
               hasPhoto={Boolean(listing.coverImageId)} dataVersion={listing.dataVersion}
               readOnly={access.state !== "active"} />} />)}
         </ul>}
-      {result.pageCount > 1 && <nav className="mt-6 flex items-center justify-between gap-4 text-sm" aria-label="Listing pages">
+      {result.pageCount > 1 && <nav className="mt-6 flex items-center justify-between gap-4 text-sm" aria-label={t(locale, "Listings")}>
         {result.page > 1 ? <Link href={pageHref(result.page - 1)} className="font-medium text-[var(--ui-primary)]">{t(locale, "Previous")}</Link> : <span />}
         <span>{t(locale, "Page")} {result.page} {t(locale, "of")} {result.pageCount}</span>
         {result.page < result.pageCount ? <Link href={pageHref(result.page + 1)} className="font-medium text-[var(--ui-primary)]">{t(locale, "Next")}</Link> : <span />}

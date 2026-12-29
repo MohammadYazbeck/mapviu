@@ -1,7 +1,11 @@
+"use client";
+
 import Image from "next/image";
+import { useLocale } from "./locale-provider";
 
 export function WorkspaceLoading() {
-  return <div role="status" aria-label="Loading" className="min-h-screen bg-[var(--ui-page)] text-[var(--ui-text)]">
+  const { t } = useLocale();
+  return <div role="status" aria-label={t("Loading")} className="min-h-screen bg-[var(--ui-page)] text-[var(--ui-text)]">
     <div className="border-b border-[var(--ui-border)] bg-white px-4 py-3 sm:px-8">
       <div className="mx-auto max-w-6xl"><Image src="/logo.png" width={178} height={55} alt="Mapivu" className="h-8 w-auto" priority /></div>
     </div>

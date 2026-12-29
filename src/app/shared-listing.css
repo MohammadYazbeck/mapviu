@@ -51,7 +51,7 @@
 .shared-contact-actions a:hover { color: var(--ui-primary-hover); }
 .shared-contact-actions a:first-child { background: var(--ui-primary); color: white; }
 .shared-contact-actions a:first-child:hover { background: var(--ui-primary-hover); }
-.shared-price-amount { margin-top: 2px; font-size: 21px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.shared-price-amount { margin-top: 2px; font-size: 21px; font-weight: 600; line-height: 1.4; color: var(--ui-primary-hover); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .shared-price-amount small { color: var(--ui-text-secondary); font-size: 12px; font-weight: 500; }
 .shared-map-directions { position: absolute; right: 12px; bottom: 32px; z-index: 10; display: inline-flex; min-height: 40px; align-items: center; gap: 7px; border: 1px solid var(--ui-border); border-radius: 8px; background: white; padding: 8px 12px; color: var(--ui-text); font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(20,33,43,.16); }
 @media (max-width: 1279px) {

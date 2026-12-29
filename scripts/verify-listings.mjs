@@ -26,7 +26,7 @@ try {
     console.log(`${viewport.width}px: overflow=${overflow}, errors=${errors.length}`);
     if (overflow || errors.length) throw new Error(`Layout check failed: ${errors.join("; ")}`);
     await page.getByRole("link", { name: "Test plot - Abdoun" }).click();
-    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await page.getByRole("button", { name: "5 Review", exact: true }).click();
     await page.getByRole("button", { name: /Save changes|Save as draft/ }).waitFor();
     const statusSection = page.getByRole("heading", { name: "Status", exact: true }).locator("..");
     await statusSection.getByRole("button", { name: "Sold", exact: true }).waitFor();

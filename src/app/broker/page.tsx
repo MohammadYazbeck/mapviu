@@ -64,8 +64,8 @@ export default async function BrokerPage() {
     <main className="workspace-main">
       <div className={hasListings ? "workspace-heading workspace-welcome" : "workspace-heading"}>
         <div>
-          <p className="workspace-kicker">{hasListings ? access.organizationName : session.user.loginPhone || session.user.email}</p>
-          <h1 className="workspace-title">{t(locale, "Broker workspace")}</h1>
+          <p className="workspace-kicker">{hasListings ? t(locale, "Broker workspace") : session.user.loginPhone || session.user.email}</p>
+          <h1 className="workspace-title"><bdi>{hasListings ? access.organizationName : t(locale, "Broker workspace")}</bdi></h1>
           {access.state === "active" && dashboard && (attentionCount > 0 ?
             <a href="#attention-heading" className="workspace-welcome-summary">{attentionCount.toLocaleString(locale === "ar" ? "ar-SY" : "en-US")} {t(locale, "Items needing attention")}</a> :
             <p className="workspace-welcome-summary">{t(locale, "All caught up.")}</p>)}
@@ -108,7 +108,7 @@ export default async function BrokerPage() {
             <Link href="/broker/listings" className="text-sm font-semibold text-[var(--ui-primary)] hover:underline">{t(locale, "View all listings")}</Link>
           </div>
           {recent.length === 0 ? <p className="workspace-empty">{t(locale, "No listings yet.")}</p> :
-            <ul className="workspace-recent-list">{recent.map((listing, index) => <ListingSummaryRow key={listing.id} dashboard featured={index === 0}
+            <ul className="workspace-recent-list">{recent.map((listing) => <ListingSummaryRow key={listing.id} dashboard
               listing={listing} locale={locale} headingLevel={3} href={`/broker/listings/${listing.id}`}
               imageSrc={listing.coverImageId ? `/api/broker/listings/${listing.id}/images/${listing.coverImageId}` : null}
               action={<QuickShareButton listingId={listing.id} title={listing.title} compact

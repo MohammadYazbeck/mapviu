@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
-  Building, Building2, Check, House, LandPlot, LayoutGrid, Minus, Plus, Store, Warehouse, BriefcaseBusiness,
+  Building, Building2, Check, ChevronDown, House, LandPlot, LayoutGrid, Minus, Plus, Store, Warehouse, BriefcaseBusiness,
 } from "lucide-react";
 import type { OfferType, PropertyType } from "@/lib/listing-service";
 import { useLocale } from "./locale-provider";
@@ -15,14 +15,37 @@ const types = {
 } as const;
 const offers = { sale: "Sale", rent: "Rent", both: "Sale and rent", share: "Share" } as const;
 
+export function ListingSection({ index, title, summary, editing, visible, toggle, children }: {
+  index: number; title: string; summary?: string; editing: boolean; visible: boolean;
+  toggle: (index: number) => void; children: ReactNode;
+}) {
+  const id = `listing-section-${index}`;
+  const fields = <section id={id} hidden={!visible} data-step={index}>{children}</section>;
+  if (!editing) return fields;
+  return <div className="edit-group">
+    <h2><button type="button" aria-expanded={visible} aria-controls={id} onClick={() => toggle(index)}>
+      <span className="min-w-0">
+        <span className="block">{title}</span>
+        {!visible && summary && <bdi className="block truncate text-xs font-normal text-muted">{summary}</bdi>}
+      </span>
+      <ChevronDown size={18} aria-hidden="true" />
+    </button></h2>
+    {fields}
+  </div>;
+}
+
+export function listingTypeSummary(property: PropertyType, offer: OfferType, t: (key: string) => string) {
+  return [t(types[property][0]), t(offers[offer])].join(" · ");
+}
+
 export function StepNavigation({ step, labels, go }: {
   step: number; labels: string[]; go: (step: number) => void;
 }) {
   const { locale } = useLocale();
   return <nav className="listing-steps" aria-label={locale === "ar" ? "خطوات العقار" : "Listing steps"}>
-    {labels.map((label, index) => <button key={label} type="button" aria-label={label} title={label}
+    {labels.map((label, index) => <button key={label} type="button" title={label}
       aria-current={index === step ? "step" : undefined} onClick={() => go(index)}>
-      <span>{index + 1}</span><strong>{label}</strong>
+      <span>{index + 1}</span>{" "}<strong>{label}</strong>
     </button>)}
   </nav>;
 }
